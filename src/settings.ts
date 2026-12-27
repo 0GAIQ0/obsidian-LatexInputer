@@ -26,7 +26,7 @@ export const DEFAULT_SETTINGS: LatexInputerSettings = {
   enableTriggerSuggest: true,
   autoOpenOnSpace: true,
   defaultWrapMode: "inline",
-  enableLatexSuiteIntegration: true,
+  enableLatexSuiteIntegration: false,
   respectExistingMathMode: true,
   showRibbonIcon: true,
 };
@@ -42,26 +42,28 @@ export class LatexInputerSettingTab extends PluginSettingTab {
 
     containerEl.createEl("h2", { text: "LaTeX Visual Inputer 设置" });
 
-    // LaTeX Suite live status banner
-    const status = this.plugin.latexSuiteAdapter.getStatus();
-    const statusBox = containerEl.createDiv({
-      cls: status.enabled
-        ? "lvi-settings-status is-connected"
-        : "lvi-settings-status is-standalone",
-    });
-    statusBox.createEl("strong", {
-      text: status.enabled
-        ? `✓ 已检测到并适配 obsidian-latex-suite (v${status.version ?? "unknown"})`
-        : status.installed
-          ? "⚠ 已安装 obsidian-latex-suite，但当前未启用"
-          : "ℹ 未检测到 obsidian-latex-suite（当前运行在独立兼容模式）",
-    });
-    statusBox.createEl("div", {
-      cls: "lvi-settings-status-sub",
-      text: status.enabled
-        ? `已同步 ${status.snippetCount} 条 LaTeX Suite 片段，并自动协调数学环境定界符。`
-        : "安装并启用 LaTeX Suite 后，本插件会自动作为其可视化外壳协同工作；独立模式下同样支持常用快捷词。",
-    });
+    // LaTeX Suite live status banner (only shown when adaptation is enabled)
+    if (this.plugin.settings.enableLatexSuiteIntegration) {
+      const status = this.plugin.latexSuiteAdapter.getStatus();
+      const statusBox = containerEl.createDiv({
+        cls: status.enabled
+          ? "lvi-settings-status is-connected"
+          : "lvi-settings-status is-standalone",
+      });
+      statusBox.createEl("strong", {
+        text: status.enabled
+          ? `✓ 已检测到并适配 obsidian-latex-suite (v${status.version ?? "unknown"})`
+          : status.installed
+            ? "⚠ 已安装 obsidian-latex-suite，但当前未启用"
+            : "ℹ 未检测到 obsidian-latex-suite（已启用内置兼容快捷词）",
+      });
+      statusBox.createEl("div", {
+        cls: "lvi-settings-status-sub",
+        text: status.enabled
+          ? `已同步 ${status.snippetCount} 条 LaTeX Suite 文本片段，并自动协调数学环境定界符。`
+          : "安装并启用 LaTeX Suite 后，本插件会自动读取其文本片段协同工作。",
+      });
+    }
 
     // Hotkey shortcut helper
     new Setting(containerEl)
@@ -149,9 +151,9 @@ export class LatexInputerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("启用 LaTeX Suite 片段适配")
+      .setName("启用 LaTeX Suite 适配（可选）")
       .setDesc(
-        "在可视化虚线方框内输入 LaTeX Suite 快捷词（如 //、sq、@a、oo、<=、int 等）时自动展开为可视化组件。"
+        "关闭后将完全隐藏界面中的 LaTeX Suite 状态徽标与标签页（不开启同样可完整使用所有可视化公式功能）；开启后将在界面中显示 LaTeX Suite 片段面板并支持槽位内快捷展开。"
       )
       .addToggle((toggle) =>
         toggle
@@ -159,6 +161,7 @@ export class LatexInputerSettingTab extends PluginSettingTab {
           .onChange(async (value) => {
             this.plugin.settings.enableLatexSuiteIntegration = value;
             await this.plugin.saveSettings();
+            this.display();
           })
       );
 

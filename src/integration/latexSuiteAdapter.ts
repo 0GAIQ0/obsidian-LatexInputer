@@ -122,6 +122,19 @@ export class LatexSuiteAdapter {
     return merged;
   }
 
+  private isUsableLiteralSnippet(
+    trigger: string,
+    replacement: string,
+    options?: string
+  ): boolean {
+    if (!trigger || trigger.length > 10) return false;
+    // Skip regex snippets (options contains "r") or regex-like triggers/backreferences
+    if (options && options.includes("r")) return false;
+    if (/[()[\]{}*?^$|]/.test(trigger)) return false;
+    if (/\[\[\d+\]\]/.test(replacement)) return false;
+    return true;
+  }
+
   private readPluginSnippets(instance: any): LatexSuiteSnippet[] {
     const results: LatexSuiteSnippet[] = [];
     try {
@@ -133,17 +146,17 @@ export class LatexSuiteAdapter {
       for (const list of candidates) {
         if (Array.isArray(list)) {
           for (const item of list) {
+            const opts = typeof item?.options === "string" ? item.options : undefined;
             if (
               item &&
               typeof item.trigger === "string" &&
               typeof item.replacement === "string" &&
-              item.trigger.length > 0 &&
-              item.trigger.length <= 16
+              this.isUsableLiteralSnippet(item.trigger, item.replacement, opts)
             ) {
               results.push({
                 trigger: item.trigger,
                 replacement: item.replacement,
-                options: typeof item.options === "string" ? item.options : undefined,
+                options: opts,
                 description:
                   typeof item.description === "string"
                     ? item.description
@@ -151,7 +164,7 @@ export class LatexSuiteAdapter {
               });
             }
           }
-          if (results.length > 0) return results.slice(0, 80);
+          if (results.length > 0) return results.slice(0, 60);
         }
       }
 
@@ -159,14 +172,17 @@ export class LatexSuiteAdapter {
       const raw = instance?.settings?.snippets;
       if (typeof raw === "string" && raw.trim().length > 0) {
         const regex =
-          /\{\s*trigger\s*:\s*["'`]([^"'`]{1,16})["'`]\s*,\s*replacement\s*:\s*["'`]([^"'`]{1,80})["'`]/g;
+          /\{\s*trigger\s*:\s*["'`]([^"'`]{1,16})["'`]\s*,\s*replacement\s*:\s*["'`]([^"'`]{1,80})["'`](?:\s*,\s*options\s*:\s*["'`]([^"'`]*)["'`])?/g;
         let match: RegExpExecArray | null;
-        while ((match = regex.exec(raw)) !== null && results.length < 80) {
+        while ((match = regex.exec(raw)) !== null && results.length < 60) {
           const trigger = match[1];
           const replacement = match[2].replace(/\\\\/g, "\\");
+          const opts = match[3];
+          if (!this.isUsableLiteralSnippet(trigger, replacement, opts)) continue;
           results.push({
             trigger,
             replacement,
+            options: opts,
             description: replacement,
           });
         }

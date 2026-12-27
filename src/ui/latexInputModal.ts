@@ -61,17 +61,19 @@ export class LatexInputModal extends Modal {
     const titleGroup = header.createDiv({ cls: "lvi-title-group" });
     titleGroup.createEl("h3", { text: "LaTeX 可视化公式输入器", cls: "lvi-title" });
 
-    const badge = titleGroup.createSpan({
-      cls: this.suiteStatus.enabled
-        ? "lvi-badge lvi-badge-connected"
-        : "lvi-badge lvi-badge-standalone",
-      text: this.suiteStatus.enabled
-        ? `LaTeX Suite 已适配 (${this.suiteStatus.snippetCount} 片段)`
-        : "独立模式 (内置 LaTeX Suite 快捷词)",
-    });
-    badge.title = this.suiteStatus.enabled
-      ? `已检测到 obsidian-latex-suite v${this.suiteStatus.version ?? ""}`
-      : "未启用 obsidian-latex-suite，已启用兼容快捷输入";
+    if (this.options.enableLatexSuiteIntegration) {
+      const badge = titleGroup.createSpan({
+        cls: this.suiteStatus.enabled
+          ? "lvi-badge lvi-badge-connected"
+          : "lvi-badge lvi-badge-standalone",
+        text: this.suiteStatus.enabled
+          ? `LaTeX Suite 已适配 (${this.suiteStatus.snippetCount} 片段)`
+          : "LaTeX Suite 兼容模式",
+      });
+      badge.title = this.suiteStatus.enabled
+        ? `已检测到 obsidian-latex-suite v${this.suiteStatus.version ?? ""}`
+        : "未启用 obsidian-latex-suite，已启用内置快捷词";
+    }
 
     // Output mode switcher
     const modeSwitch = header.createDiv({ cls: "lvi-mode-switch" });
@@ -169,14 +171,16 @@ export class LatexInputModal extends Modal {
       this.tabButtons.set(cat.id, tabBtn);
     }
 
-    // Add dedicated LaTeX Suite tab
-    const suiteTabBtn = tabsBar.createEl("button", {
-      text: "LaTeX Suite",
-      cls: "lvi-tab-btn",
-    });
-    suiteTabBtn.type = "button";
-    suiteTabBtn.addEventListener("click", () => this.selectTab("latex-suite"));
-    this.tabButtons.set("latex-suite", suiteTabBtn);
+    // Only show LaTeX Suite tab when adaptation is enabled in Settings
+    if (this.options.enableLatexSuiteIntegration) {
+      const suiteTabBtn = tabsBar.createEl("button", {
+        text: "LaTeX Suite",
+        cls: "lvi-tab-btn",
+      });
+      suiteTabBtn.type = "button";
+      suiteTabBtn.addEventListener("click", () => this.selectTab("latex-suite"));
+      this.tabButtons.set("latex-suite", suiteTabBtn);
+    }
 
     this.paletteGridEl = paletteSection.createDiv({ cls: "lvi-palette-grid" });
     this.renderPaletteTab(this.activeTabId);

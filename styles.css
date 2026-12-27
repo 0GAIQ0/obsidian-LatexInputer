@@ -562,6 +562,7 @@
   gap: 2px;
   min-height: 52px;
   padding: 6px 4px;
+  overflow: hidden;
   border-radius: 8px;
   border: 1px solid var(--background-modifier-border);
   background: var(--background-primary);
@@ -584,6 +585,10 @@
   font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
   font-size: 1.05rem;
   line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lvi-palette-label {
