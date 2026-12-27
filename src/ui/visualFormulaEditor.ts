@@ -254,9 +254,10 @@ export class VisualFormulaEditor {
     }
 
     for (const ch of text) {
-      if (ch === " ") continue;
       slot.children.push(createTextNode(ch, ch));
-      this.tryExpandLatexSuiteSnippet(slot);
+      if (ch !== " ") {
+        this.tryExpandLatexSuiteSnippet(slot);
+      }
     }
 
     this.render(true);
@@ -706,6 +707,124 @@ export class VisualFormulaEditor {
         rp.className = "lvi-bracket-glyph";
         rp.textContent = ")";
         wrap.appendChild(rp);
+        return wrap;
+      }
+
+      case "textStyle": {
+        const wrap = document.createElement("span");
+        wrap.className = `lvi-node lvi-textstyle lvi-textstyle-${node.kind}`;
+        wrap.appendChild(this.renderSlot(node.content));
+        return wrap;
+      }
+
+      case "braket": {
+        const wrap = document.createElement("span");
+        wrap.className = "lvi-node lvi-braket";
+
+        const addGlyph = (ch: string) => {
+          const g = document.createElement("span");
+          g.className = "lvi-bracket-glyph";
+          g.textContent = ch;
+          wrap.appendChild(g);
+        };
+
+        if (node.kind === "ket") {
+          addGlyph("|");
+          wrap.appendChild(this.renderSlot(node.left));
+          addGlyph("⟩");
+        } else if (node.kind === "bra") {
+          addGlyph("⟨");
+          wrap.appendChild(this.renderSlot(node.left));
+          addGlyph("|");
+        } else if (node.kind === "braket") {
+          addGlyph("⟨");
+          wrap.appendChild(this.renderSlot(node.left));
+          addGlyph("|");
+          if (node.right) wrap.appendChild(this.renderSlot(node.right));
+          addGlyph("⟩");
+        } else {
+          addGlyph("⟨");
+          wrap.appendChild(this.renderSlot(node.left));
+          addGlyph("|");
+          if (node.middle) wrap.appendChild(this.renderSlot(node.middle));
+          addGlyph("|");
+          if (node.right) wrap.appendChild(this.renderSlot(node.right));
+          addGlyph("⟩");
+        }
+        return wrap;
+      }
+
+      case "chem": {
+        const wrap = document.createElement("span");
+        wrap.className = `lvi-node lvi-chem lvi-chem-${node.variant}`;
+
+        const tag = document.createElement("span");
+        tag.className = "lvi-chem-tag";
+        tag.textContent = "ce";
+        wrap.appendChild(tag);
+
+        if (node.variant === "expr") {
+          wrap.appendChild(this.renderSlot(node.primary));
+          return wrap;
+        }
+
+        if (node.variant === "ion") {
+          wrap.appendChild(this.renderSlot(node.primary));
+          if (node.secondary) {
+            const sup = document.createElement("span");
+            sup.className = "lvi-sup";
+            sup.appendChild(this.renderSlot(node.secondary));
+            wrap.appendChild(sup);
+          }
+          return wrap;
+        }
+
+        if (node.variant === "isotope") {
+          const leftScripts = document.createElement("span");
+          leftScripts.className = "lvi-isotope-scripts";
+          if (node.above) {
+            const sup = document.createElement("span");
+            sup.className = "lvi-sup";
+            sup.appendChild(this.renderSlot(node.above));
+            leftScripts.appendChild(sup);
+          }
+          if (node.below) {
+            const sub = document.createElement("span");
+            sub.className = "lvi-sub";
+            sub.appendChild(this.renderSlot(node.below));
+            leftScripts.appendChild(sub);
+          }
+          wrap.appendChild(leftScripts);
+          wrap.appendChild(this.renderSlot(node.primary));
+          return wrap;
+        }
+
+        // reaction or reversible
+        wrap.appendChild(this.renderSlot(node.primary));
+
+        const arrowCol = document.createElement("span");
+        arrowCol.className = "lvi-chem-arrow-col";
+        if (node.above) {
+          const up = document.createElement("span");
+          up.className = "lvi-chem-cond";
+          up.appendChild(this.renderSlot(node.above));
+          arrowCol.appendChild(up);
+        }
+        const arrowGlyph = document.createElement("span");
+        arrowGlyph.className = "lvi-chem-arrow-glyph";
+        arrowGlyph.textContent = node.variant === "reversible" ? "⇌" : "⟶";
+        arrowCol.appendChild(arrowGlyph);
+        if (node.below) {
+          const down = document.createElement("span");
+          down.className = "lvi-chem-cond";
+          down.appendChild(this.renderSlot(node.below));
+          arrowCol.appendChild(down);
+        }
+        wrap.appendChild(arrowCol);
+
+        if (node.secondary) {
+          wrap.appendChild(this.renderSlot(node.secondary));
+        }
         return wrap;
       }
     }

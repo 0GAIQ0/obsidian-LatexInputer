@@ -457,6 +457,76 @@
   cursor: pointer;
 }
 
+/* Physics text styles & Quantum Braket */
+.lvi-textstyle-mathrm,
+.lvi-textstyle-text {
+  font-family: var(--font-interface);
+  font-style: normal;
+}
+
+.lvi-textstyle-mathbf {
+  font-weight: 700;
+  font-style: normal;
+}
+
+.lvi-braket {
+  align-items: center;
+  gap: 2px;
+}
+
+/* Chemistry (\ce) visual layouts */
+.lvi-chem {
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.05);
+  font-family: var(--font-interface);
+}
+
+.lvi-chem-tag {
+  font-size: 0.62rem;
+  font-family: var(--font-monospace);
+  color: var(--interactive-accent);
+  background: rgba(var(--interactive-accent-rgb, 124, 92, 255), 0.14);
+  padding: 1px 4px;
+  border-radius: 4px;
+  align-self: flex-start;
+  user-select: none;
+}
+
+.lvi-isotope-scripts {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-right: 1px;
+}
+
+.lvi-isotope-scripts .lvi-sup,
+.lvi-isotope-scripts .lvi-sub {
+  transform: none;
+  align-self: flex-end;
+}
+
+.lvi-chem-arrow-col {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  margin: 0 4px;
+}
+
+.lvi-chem-cond {
+  font-size: 0.68em;
+}
+
+.lvi-chem-arrow-glyph {
+  font-size: 1.25em;
+  line-height: 0.9;
+  user-select: none;
+}
+
 /* ==========================================================================
    Preview & Raw LaTeX Bar
    ========================================================================== */

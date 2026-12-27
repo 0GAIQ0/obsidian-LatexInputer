@@ -110,6 +110,13 @@ export const LATEX_DISPLAY_MAP: Record<string, string> = {
   "\\mathbb{Z}": "ℤ",
   "\\mathbb{Q}": "ℚ",
   "\\mathbb{C}": "ℂ",
+  "\\hbar": "ħ",
+  "\\perp": "⊥",
+  "\\parallel": "∥",
+  "\\downarrow": "↓",
+  "\\uparrow": "↑",
+  "\\rightleftharpoons": "⇌",
+  "\\AA": "Å",
 };
 
 const INTEGRAL_COMMANDS: Record<string, IntegralKind> = {
@@ -482,6 +489,32 @@ class LatexParser {
           const arg = this.readGroup().trim();
           const full = `\\mathbb{${arg}}`;
           nodes.push(createTextNode(full, LATEX_DISPLAY_MAP[full] ?? arg));
+          continue;
+        }
+
+        if (name === "mathrm" || name === "text" || name === "mathbf") {
+          const inner = this.readGroup();
+          const content = parseLatexToSlot(inner);
+          content.placeholder = "文本";
+          nodes.push({
+            type: "textStyle",
+            id: nextId("ts"),
+            kind: name,
+            content,
+          });
+          continue;
+        }
+
+        if (name === "ce") {
+          const inner = this.readGroup();
+          const content = parseLatexToSlot(inner);
+          content.placeholder = "H2O";
+          nodes.push({
+            type: "chem",
+            id: nextId("ce"),
+            variant: "expr",
+            primary: content,
+          });
           continue;
         }
 

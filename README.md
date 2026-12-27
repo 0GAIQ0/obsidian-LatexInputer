@@ -16,6 +16,8 @@
      - **微积分**：不定积分 $\int$、带上下界定积分 $\int_a^b$、封闭积分 $\oint$、二重积分 $\iint$、三重积分 $\iiint$、封闭曲面积分 $\oiint$、导数 $\frac{d}{dx}$、偏导数 $\frac{\partial}{\partial x}$、连乘 $\prod$、梯度 $\nabla$。
      - **矩阵与修饰**：圆括号/方括号矩阵、行列式、分段函数 `cases`（支持动态 `+行`/`+列`）、组合数、向量、帽符、上划线等。
      - **函数 / 希腊字母 / 运算与关系**：完整覆盖常见数学符号。
+     - **物理**：一阶/二阶时间导数 $\dot{x},\ddot{x}$、物理矢量与粗体矢量、正体物理单位 `\mathrm{}`、公式内中文说明 `\text{}`、量子力学狄拉克括号（右矢 $| \psi \rangle$、左矢 $\langle \phi |$、内积 $\langle \phi | \psi \rangle$、期望值 $\langle \phi | \hat{H} | \psi \rangle$）、$\hbar$、$\nabla^2$、℃、Å、$\perp$、$\parallel$、$\propto$ 等。
+     - **化学 (`\ce`)**：基于 Obsidian 内置 MathJax `mhchem` 扩展，支持化学式 `\ce{H2O}`、带单/双条件化学反应方程、可逆反应、离子价态、同位素/核素（$^{A}_{Z}\text{X}$）、沉淀 ↓、气体 ↑、加热 Δ 等可视化虚线方框模板。
    - **虚线方框槽位**：所有可自定义输入区域均用虚线方框标出，支持**鼠标点击**或**手指轻触**直接定位光标输入（移动端自动唤起软键盘），支持任意多层嵌套、`Tab` / `Shift+Tab` 跳转，以及实时 MathJax 渲染预览。
 
 3. **深度适配 LaTeX Suite (`obsidian-latex-suite`)**

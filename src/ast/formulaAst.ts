@@ -139,6 +139,39 @@ export type FunctionNode = {
   argument: SlotNode;
 };
 
+export type TextStyleKind = "mathrm" | "text" | "mathbf";
+
+export type TextStyleNode = {
+  type: "textStyle";
+  id: string;
+  kind: TextStyleKind;
+  content: SlotNode;
+};
+
+export type BraketKind = "ket" | "bra" | "braket" | "expect";
+
+export type BraketNode = {
+  type: "braket";
+  id: string;
+  kind: BraketKind;
+  left: SlotNode;
+  middle?: SlotNode;
+  right?: SlotNode;
+};
+
+export type ChemVariant = "expr" | "reaction" | "reversible" | "isotope" | "ion";
+
+export type ChemNode = {
+  type: "chem";
+  id: string;
+  variant: ChemVariant;
+  primary: SlotNode;
+  secondary?: SlotNode;
+  above?: SlotNode;
+  below?: SlotNode;
+  extra?: SlotNode;
+};
+
 export type FormulaNode =
   | TextNode
   | FractionNode
@@ -153,7 +186,10 @@ export type FormulaNode =
   | BracketNode
   | AccentNode
   | MatrixNode
-  | FunctionNode;
+  | FunctionNode
+  | TextStyleNode
+  | BraketNode
+  | ChemNode;
 
 let idCounter = 1;
 export function nextId(prefix = "n"): string {
@@ -236,6 +272,29 @@ export function getNodeSlots(node: FormulaNode): SlotNode[] {
       return node.rows.flat();
     case "function":
       return node.subscript ? [node.subscript, node.argument] : [node.argument];
+    case "textStyle":
+      return [node.content];
+    case "braket": {
+      const slots: SlotNode[] = [node.left];
+      if (node.middle) slots.push(node.middle);
+      if (node.right) slots.push(node.right);
+      return slots;
+    }
+    case "chem": {
+      const slots: SlotNode[] = [];
+      if (node.variant === "isotope") {
+        if (node.above) slots.push(node.above);
+        if (node.below) slots.push(node.below);
+        slots.push(node.primary);
+        return slots;
+      }
+      slots.push(node.primary);
+      if (node.above) slots.push(node.above);
+      if (node.below) slots.push(node.below);
+      if (node.secondary) slots.push(node.secondary);
+      if (node.extra) slots.push(node.extra);
+      return slots;
+    }
   }
 }
 
@@ -429,6 +488,55 @@ export function serializeNode(node: FormulaNode): string {
       const fn = `\\${node.name}${sub ? `_{${sub}}` : ""}`;
       if (!arg) return fn;
       return `${fn}\\left(${arg}\\right)`;
+    }
+
+    case "textStyle": {
+      const inner = serializeSlot(node.content);
+      return `\\${node.kind}{${inner}}`;
+    }
+
+    case "braket": {
+      const l = serializeSlot(node.left).trim();
+      const m = node.middle ? serializeSlot(node.middle).trim() : "";
+      const r = node.right ? serializeSlot(node.right).trim() : "";
+      if (node.kind === "ket") return `\\left| ${l} \\right\\rangle`;
+      if (node.kind === "bra") return `\\left\\langle ${l} \\right|`;
+      if (node.kind === "braket") return `\\left\\langle ${l} \\middle| ${r} \\right\\rangle`;
+      return `\\left\\langle ${l} \\middle| ${m} \\middle| ${r} \\right\\rangle`;
+    }
+
+    case "chem": {
+      if (node.variant === "expr") {
+        return `\\ce{${serializeSlot(node.primary).trim()}}`;
+      }
+      if (node.variant === "ion") {
+        const base = serializeSlot(node.primary).trim();
+        const charge = node.secondary ? serializeSlot(node.secondary).trim() : "";
+        return charge ? `\\ce{${base}^{${charge}}}` : `\\ce{${base}}`;
+      }
+      if (node.variant === "isotope") {
+        const mass = node.above ? serializeSlot(node.above).trim() : "";
+        const atomic = node.below ? serializeSlot(node.below).trim() : "";
+        const elem = serializeSlot(node.primary).trim();
+        const sup = mass ? `^{${mass}}` : "";
+        const sub = atomic ? `_{${atomic}}` : "";
+        return `\\ce{${sup}${sub}${elem}}`;
+      }
+      // reaction or reversible
+      const arrow = node.variant === "reversible" ? "<=>" : "->";
+      const lhs = serializeSlot(node.primary).trim();
+      const rhs = node.secondary ? serializeSlot(node.secondary).trim() : "";
+      const up = node.above ? serializeSlot(node.above).trim() : "";
+      const down = node.below ? serializeSlot(node.below).trim() : "";
+      let cond = "";
+      if (up && down) {
+        cond = `[${up}][${down}]`;
+      } else if (up) {
+        cond = `[${up}]`;
+      } else if (down) {
+        cond = `[][${down}]`;
+      }
+      return `\\ce{${lhs} ${arrow}${cond} ${rhs}}`;
     }
   }
 }
