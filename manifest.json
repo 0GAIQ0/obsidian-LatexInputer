@@ -1,0 +1,10 @@
+{
+  "id": "obsidian-latex-inputer",
+  "name": "LaTeX Visual Inputer",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "Visual LaTeX formula editor with interactive dashed-box slots, multi-platform touch support, and LaTeX Suite integration.",
+  "author": "LaTeX Visual Inputer",
+  "authorUrl": "",
+  "isDesktopOnly": false
+}
