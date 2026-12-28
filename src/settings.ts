@@ -156,7 +156,7 @@ export class LatexInputerSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("启用内置快捷输入（类 LaTeX Suite）")
       .setDesc(
-        "无需安装 LaTeX Suite，在任意虚线方框内输入 // 或 @fr（分数）、sq 或 @rt（根号）、^ / _ / sr / cb（上下标/平方/立方）、@(（括号）、@int / @sum / @lim、@a~@w（希腊字母）、oo / <= / -> 等即可自动展开。"
+        "无需安装 LaTeX Suite，在任意虚线方框内输入 //（分数）、sq（根号）、^ / _ / sr / cb（上下标/平方/立方）、@(（括号）、\\int / \\sum / \\prod / \\lim / \\ce、@a~@w（希腊字母）、oo / <= / -> 等即可无冲突自动展开。"
       )
       .addToggle((toggle) =>
         toggle

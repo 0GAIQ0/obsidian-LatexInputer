@@ -17,9 +17,12 @@ export interface BuiltinShortcut {
 /**
  * Built-in LaTeX Suite-style shorthand triggers that work out of the box
  * inside any dashed-box slot without requiring the external LaTeX Suite plugin.
+ *
+ * Prefix-free guarantee: NO trigger is a prefix of any other trigger, so
+ * real-time per-keystroke expansion never shadows a longer shortcut.
  */
 export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
-  // Structures
+  // Structures (short non-conflicting triggers + standard \command triggers)
   {
     trigger: "//",
     label: "分数 a/b",
@@ -33,7 +36,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@fr",
+    trigger: "\\frac",
     label: "分数 a/b",
     category: "结构",
     create: () => ({
@@ -55,7 +58,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@rt",
+    trigger: "\\sqrt",
     label: "平方根 √x",
     category: "结构",
     create: () => ({
@@ -65,7 +68,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@nrt",
+    trigger: "\\nrt",
     label: "n次根 ⁿ√x",
     category: "结构",
     create: () => ({
@@ -100,7 +103,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@ss",
+    trigger: "@_",
     label: "上下标 xᵢⁿ",
     category: "结构",
     wrapsPrevious: true,
@@ -157,7 +160,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@vec",
+    trigger: "\\vec",
     label: "向量 x⃗",
     category: "结构",
     create: () => ({
@@ -168,7 +171,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@hat",
+    trigger: "\\hat",
     label: "帽符 x̂",
     category: "结构",
     create: () => ({
@@ -179,7 +182,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@bar",
+    trigger: "\\bar",
     label: "上横线 x̄",
     category: "结构",
     create: () => ({
@@ -190,7 +193,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@ce",
+    trigger: "\\ce",
     label: "化学式 \\ce{}",
     category: "结构",
     create: () => ({
@@ -201,9 +204,9 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
 
-  // Calculus
+  // Calculus (using standard \command syntax — zero conflict with @greek)
   {
-    trigger: "@int",
+    trigger: "\\int",
     label: "定积分 ∫ₐᵇ",
     category: "微积分",
     create: () => ({
@@ -218,7 +221,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@oint",
+    trigger: "\\oint",
     label: "封闭积分 ∮",
     category: "微积分",
     create: () => ({
@@ -233,7 +236,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@iint",
+    trigger: "\\iint",
     label: "二重积分 ∬",
     category: "微积分",
     create: () => ({
@@ -248,7 +251,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@iiint",
+    trigger: "\\iiint",
     label: "三重积分 ∭",
     category: "微积分",
     create: () => ({
@@ -263,7 +266,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@sum",
+    trigger: "\\sum",
     label: "求和 ∑",
     category: "微积分",
     create: () => ({
@@ -276,7 +279,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@prod",
+    trigger: "\\prod",
     label: "连乘 ∏",
     category: "微积分",
     create: () => ({
@@ -289,7 +292,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
-    trigger: "@lim",
+    trigger: "\\lim",
     label: "极限 lim",
     category: "微积分",
     create: () => ({
@@ -301,7 +304,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
 
-  // Greek letters (@x)
+  // Greek letters (@ + single letter, strictly prefix-free)
   ...(
     [
       ["@a", "\\alpha", "α"],
@@ -316,8 +319,8 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
       ["@p", "\\pi", "π"],
       ["@r", "\\rho", "ρ"],
       ["@s", "\\sigma", "σ"],
-      ["@ph", "\\varphi", "φ"],
-      ["@ps", "\\psi", "ψ"],
+      ["@f", "\\varphi", "φ"],
+      ["@y", "\\psi", "ψ"],
       ["@w", "\\omega", "ω"],
       ["@G", "\\Gamma", "Γ"],
       ["@D", "\\Delta", "Δ"],
@@ -333,7 +336,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     create: () => createTextNode(latex, glyph),
   })),
 
-  // Operators & Relations
+  // Operators & Relations (strictly prefix-free)
   ...(
     [
       ["oo", "\\infty", "∞"],
@@ -342,7 +345,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
       [">=", "\\ge", "≥"],
       ["->", "\\to", "→"],
       ["=>", "\\implies", "⇒"],
-      ["<=>", "\\iff", "⇔"],
+      ["<->", "\\iff", "⇔"],
       ["+-", "\\pm", "±"],
       ["xx", "\\times", "×"],
       ["~~", "\\approx", "≈"],

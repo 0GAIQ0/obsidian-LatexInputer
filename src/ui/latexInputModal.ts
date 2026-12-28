@@ -106,7 +106,7 @@ export class LatexInputModal extends Modal {
     const editorToolbar = editorSection.createDiv({ cls: "lvi-editor-toolbar" });
     editorToolbar.createSpan({
       cls: "lvi-hint",
-      text: "点击任意位置插入 · ←/→ 逐格移光标 · 支持 //、sq、^、_、@a 等快捷输入",
+      text: "点击任意位置插入 · ←/→ 逐格移光标 · 支持 //、sq、^、_、\\sum、\\int、@a 等快捷输入",
     });
 
     const navGroup = editorToolbar.createDiv({ cls: "lvi-nav-group" });

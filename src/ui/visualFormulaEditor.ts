@@ -314,7 +314,7 @@ export class VisualFormulaEditor {
     const trailingChars: string[] = [];
     for (let i = idx - 1; i >= 0 && trailingChars.length < 12; i--) {
       const node = slot.children[i];
-      if (node.type === "text" && node.latex.length === 1 && !node.latex.startsWith("\\")) {
+      if (node.type === "text" && node.latex.length === 1) {
         trailingChars.unshift(node.latex);
       } else {
         break;
