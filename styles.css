@@ -3,7 +3,7 @@
    ========================================================================== */
 
 .lvi-modal {
-  width: min(860px, 96vw);
+  width: min(980px, 94vw);
   max-width: 96vw;
   max-height: 92vh;
 }
@@ -11,7 +11,7 @@
 .lvi-modal-content {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: clamp(10px, 1.6vh, 14px);
   padding: 4px 2px;
 }
 
@@ -22,7 +22,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 8px;
+  padding-right: 40px; /* Keep clear of Obsidian's top-right close button */
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--background-modifier-border);
 }
 
@@ -67,18 +68,21 @@
   gap: 2px;
 }
 
-.lvi-mode-btn {
+.lvi-modal button.lvi-mode-btn {
   border: none;
   background: transparent;
   color: var(--text-muted);
-  padding: 4px 10px;
+  padding: 5px 12px;
+  height: auto;
+  line-height: 1.3;
+  white-space: nowrap;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: clamp(0.78rem, 1.3vw, 0.85rem);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.lvi-mode-btn.is-active {
+.lvi-modal button.lvi-mode-btn.is-active {
   background: var(--interactive-accent);
   color: var(--text-on-accent);
   font-weight: 600;
@@ -110,9 +114,12 @@
   gap: 4px;
 }
 
-.lvi-action-btn {
-  padding: 4px 9px;
-  font-size: 0.78rem;
+.lvi-modal button.lvi-action-btn {
+  padding: 5px 11px;
+  height: auto;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-size: clamp(0.78rem, 1.3vw, 0.84rem);
   border-radius: 6px;
   border: 1px solid var(--background-modifier-border);
   background: var(--background-secondary);
@@ -121,7 +128,7 @@
   touch-action: manipulation;
 }
 
-.lvi-action-btn:hover {
+.lvi-modal button.lvi-action-btn:hover {
   background: var(--background-modifier-hover);
 }
 
@@ -130,19 +137,19 @@
 }
 
 .lvi-canvas {
-  min-height: 92px;
-  max-height: 220px;
+  min-height: clamp(92px, 14vh, 132px);
+  max-height: clamp(180px, 28vh, 260px);
   overflow: auto;
-  padding: 16px 14px;
+  padding: clamp(14px, 2vw, 18px) 16px;
   border-radius: 10px;
   border: 1.5px solid var(--background-modifier-border);
   background: var(--background-primary);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
   font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, serif;
-  font-size: 1.25rem;
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
   line-height: 1.5;
   cursor: text;
 }
@@ -162,13 +169,14 @@
 }
 
 .lvi-slot-root {
-  min-width: 120px;
-  min-height: 36px;
-  padding: 4px 8px;
+  min-width: 140px;
+  min-height: 40px;
+  padding: 6px 10px;
   border: 1.5px dashed transparent;
 }
 
 .lvi-slot-root.is-empty {
+  width: 100%;
   border-color: var(--background-modifier-border-hover);
 }
 
@@ -179,9 +187,9 @@
 
 /* Nested editable slots: always visibly outlined with dashed borders */
 .lvi-slot-box {
-  min-width: 26px;
-  min-height: 26px;
-  padding: 2px 6px;
+  min-width: clamp(28px, 3.6vw, 36px);
+  min-height: clamp(28px, 3.6vw, 34px);
+  padding: 3px 8px;
   border: 1.5px dashed var(--text-faint);
   background: var(--background-secondary-alt, var(--background-secondary));
   cursor: pointer;
@@ -227,13 +235,14 @@
 }
 
 .lvi-slot-root.is-empty .lvi-slot-input {
-  width: 220px;
-  font-size: 0.82rem;
+  width: 100%;
+  max-width: 100%;
+  font-size: clamp(0.84rem, 1.4vw, 0.94rem);
   font-family: var(--font-interface);
 }
 
 .lvi-slot-box.is-empty .lvi-slot-input {
-  width: 24px;
+  width: 28px;
   text-align: center;
   font-size: 0.82em;
 }
@@ -319,7 +328,7 @@
 }
 
 .lvi-root-sign {
-  font-size: 1.45em;
+  font-size: 1.6em;
   line-height: 1;
   align-self: center;
   user-select: none;
@@ -327,7 +336,7 @@
 
 .lvi-root-body {
   border-top: 1.5px solid var(--text-normal);
-  padding: 3px 4px 1px 4px;
+  padding: 3px 6px 1px 6px;
   display: inline-flex;
   align-items: center;
 }
@@ -337,24 +346,24 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  margin-right: 4px;
+  margin-right: 5px;
   gap: 2px;
 }
 
 .lvi-integral-glyph {
-  font-size: 1.85em;
-  line-height: 1;
+  font-size: 2.15em;
+  line-height: 0.95;
   user-select: none;
 }
 
 .lvi-bigop-glyph {
-  font-size: 1.65em;
-  line-height: 1;
+  font-size: 1.9em;
+  line-height: 0.95;
   user-select: none;
 }
 
 .lvi-limit-slot {
-  font-size: 0.7em;
+  font-size: 0.72em;
 }
 
 .lvi-differential {
@@ -386,7 +395,7 @@
 
 /* Brackets & Functions */
 .lvi-bracket-glyph {
-  font-size: 1.35em;
+  font-size: 1.45em;
   line-height: 1;
   padding: 0 2px;
   user-select: none;
@@ -422,7 +431,7 @@
 }
 
 .lvi-matrix-delim {
-  font-size: 2.2em;
+  font-size: 2.4em;
   font-weight: 300;
   line-height: 1;
   user-select: none;
@@ -590,49 +599,56 @@
 
 .lvi-tabs {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding-bottom: 4px;
   scrollbar-width: thin;
 }
 
-.lvi-tab-btn {
+.lvi-modal button.lvi-tab-btn {
   flex-shrink: 0;
-  padding: 5px 11px;
-  border-radius: 6px;
+  padding: 6px 14px;
+  height: auto;
+  line-height: 1.3;
+  white-space: nowrap;
+  border-radius: 7px;
   border: 1px solid var(--background-modifier-border);
   background: var(--background-secondary);
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: clamp(0.8rem, 1.35vw, 0.88rem);
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.lvi-tab-btn.is-active {
+.lvi-modal button.lvi-tab-btn.is-active {
   background: var(--interactive-accent);
   color: var(--text-on-accent);
   border-color: var(--interactive-accent);
   font-weight: 600;
 }
 
+/* Fluid auto-sizing palette: buttons expand naturally to fit full text without ellipsis */
 .lvi-palette-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-  gap: 6px;
-  max-height: 200px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  max-height: clamp(190px, 32vh, 320px);
   overflow-y: auto;
   padding: 4px 2px;
 }
 
-.lvi-palette-btn {
-  display: flex;
+.lvi-modal button.lvi-palette-btn {
+  flex: 0 1 auto;
+  display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 52px;
-  padding: 6px 4px;
-  overflow: hidden;
+  gap: 3px;
+  min-width: clamp(78px, 9.5vw, 96px);
+  min-height: clamp(54px, 7vh, 62px);
+  height: auto;
+  padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid var(--background-modifier-border);
   background: var(--background-primary);
@@ -642,37 +658,32 @@
   transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.08s ease;
 }
 
-.lvi-palette-btn:hover {
+.lvi-modal button.lvi-palette-btn:hover {
   border-color: var(--interactive-accent);
   background: var(--background-secondary);
 }
 
-.lvi-palette-btn:active {
+.lvi-modal button.lvi-palette-btn:active {
   transform: scale(0.96);
 }
 
 .lvi-palette-preview {
   font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
-  font-size: 1.05rem;
+  font-size: clamp(1.05rem, 1.8vw, 1.24rem);
   line-height: 1.2;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .lvi-palette-label {
-  font-size: 0.7rem;
+  font-size: clamp(0.72rem, 1.15vw, 0.78rem);
+  line-height: 1.2;
   color: var(--text-muted);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .lvi-suite-btn .lvi-palette-preview {
   font-family: var(--font-monospace);
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   color: var(--interactive-accent);
 }
 
@@ -735,68 +746,43 @@
 }
 
 /* ==========================================================================
-   Mobile / Touch Enhancements (iOS, iPadOS, Android)
+   Touch & Narrow-Screen Responsive Enhancements (Phone / Tablet)
    ========================================================================== */
-.is-mobile .lvi-modal {
-  width: 98vw;
-  max-height: 94vh;
-}
-
-.is-mobile .lvi-canvas {
-  min-height: 80px;
-  font-size: 1.15rem;
-  padding: 12px 10px;
-}
-
 .is-mobile .lvi-slot-box {
-  min-width: 32px;
-  min-height: 32px;
-  padding: 4px 8px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px 9px;
 }
 
-.is-mobile .lvi-palette-grid {
-  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
-  max-height: 170px;
-}
-
-.is-mobile .lvi-palette-btn {
-  min-height: 48px;
-}
-
-.is-mobile .lvi-action-btn {
-  padding: 6px 10px;
-  font-size: 0.82rem;
-}
-
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   .lvi-modal {
     width: 98vw;
     max-height: 94vh;
   }
 
+  .lvi-header {
+    padding-right: 34px;
+  }
+
   .lvi-canvas {
-    min-height: 80px;
-    font-size: 1.15rem;
+    min-height: 82px;
+    font-size: 1.2rem;
     padding: 12px 10px;
   }
 
-  .lvi-slot-box {
-    min-width: 32px;
-    min-height: 32px;
-    padding: 4px 8px;
-  }
-
   .lvi-palette-grid {
-    grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
-    max-height: 170px;
+    gap: 6px;
+    max-height: 220px;
   }
 
-  .lvi-palette-btn {
-    min-height: 48px;
+  .lvi-modal button.lvi-palette-btn {
+    min-width: 72px;
+    min-height: 50px;
+    padding: 7px 10px;
   }
 
-  .lvi-action-btn {
+  .lvi-modal button.lvi-action-btn {
     padding: 6px 10px;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
   }
 }
