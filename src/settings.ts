@@ -12,6 +12,8 @@ export interface LatexInputerSettings {
   autoOpenOnSpace: boolean;
   /** Default formula output mode when outside math blocks */
   defaultWrapMode: "inline" | "block";
+  /** Enable built-in LaTeX Suite-style shorthand shortcuts (//, sq, ^, _, @a, @int, etc.) */
+  enableBuiltinShortcuts: boolean;
   /** Enable LaTeX Suite snippet expansion & palette sync */
   enableLatexSuiteIntegration: boolean;
   /** Automatically avoid duplicating $ / $$ when cursor is already in math mode */
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS: LatexInputerSettings = {
   enableTriggerSuggest: true,
   autoOpenOnSpace: true,
   defaultWrapMode: "inline",
+  enableBuiltinShortcuts: true,
   enableLatexSuiteIntegration: false,
   respectExistingMathMode: true,
   showRibbonIcon: true,
@@ -146,6 +149,20 @@ export class LatexInputerSettingTab extends PluginSettingTab {
           .setValue(this.plugin.settings.defaultWrapMode)
           .onChange(async (value) => {
             this.plugin.settings.defaultWrapMode = value as "inline" | "block";
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("启用内置快捷输入（类 LaTeX Suite）")
+      .setDesc(
+        "无需安装 LaTeX Suite，在任意虚线方框内输入 // 或 @fr（分数）、sq 或 @rt（根号）、^ / _ / sr / cb（上下标/平方/立方）、@(（括号）、@int / @sum / @lim、@a~@w（希腊字母）、oo / <= / -> 等即可自动展开。"
+      )
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.enableBuiltinShortcuts)
+          .onChange(async (value) => {
+            this.plugin.settings.enableBuiltinShortcuts = value;
             await this.plugin.saveSettings();
           })
       );

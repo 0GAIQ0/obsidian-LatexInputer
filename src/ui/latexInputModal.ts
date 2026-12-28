@@ -6,6 +6,7 @@ import {
   Notice,
   renderMath,
 } from "obsidian";
+import { BUILTIN_SHORTCUTS } from "../ast/builtinShortcuts";
 import { PALETTE_CATEGORIES } from "../ast/templates";
 import {
   LatexSuiteAdapter,
@@ -18,6 +19,7 @@ export type OutputWrapMode = "inline" | "block" | "raw";
 export interface LatexInputModalOptions {
   initialLatex?: string;
   initialMode: OutputWrapMode;
+  enableBuiltinShortcuts: boolean;
   enableLatexSuiteIntegration: boolean;
   latexSuiteAdapter: LatexSuiteAdapter;
   onSubmit: (latex: string, mode: OutputWrapMode) => void;
@@ -99,20 +101,47 @@ export class LatexInputModal extends Modal {
       modeBtns[m.id] = btn;
     }
 
-    // 2. Visual dashed-box formula canvas + quick slot navigation bar
+    // 2. Visual dashed-box formula canvas + quick cursor & slot navigation bar
     const editorSection = contentEl.createDiv({ cls: "lvi-editor-section" });
     const editorToolbar = editorSection.createDiv({ cls: "lvi-editor-toolbar" });
     editorToolbar.createSpan({
       cls: "lvi-hint",
-      text: "点击或轻触虚线方框即可输入，支持嵌套与 Tab 切换",
+      text: "点击任意位置插入 · ←/→ 逐格移光标 · 支持 //、sq、^、_、@a 等快捷输入",
     });
 
     const navGroup = editorToolbar.createDiv({ cls: "lvi-nav-group" });
-    this.createActionButton(navGroup, "◀ 上一框", () => this.visualEditor.moveSlot(-1));
-    this.createActionButton(navGroup, "▶ 下一框", () => this.visualEditor.moveSlot(1));
+    this.createActionButton(navGroup, "←", () => this.visualEditor.stepCursor(-1), "光标左移一格");
+    this.createActionButton(navGroup, "→", () => this.visualEditor.stepCursor(1), "光标右移一格");
+    this.createActionButton(navGroup, "◀ 上一框", () => this.visualEditor.moveSlot(-1), "跳到上一个虚线方框 (Shift+Tab)");
+    this.createActionButton(navGroup, "▶ 下一框", () => this.visualEditor.moveSlot(1), "跳到下一个虚线方框 (Tab)");
     this.createActionButton(navGroup, "⌫ 删除", () => this.visualEditor.deleteBackward());
     this.createActionButton(navGroup, "↩ 撤销", () => this.visualEditor.undo());
     this.createActionButton(navGroup, "清空", () => this.visualEditor.clear());
+
+    let shortcutSheetEl: HTMLElement | null = null;
+    if (this.options.enableBuiltinShortcuts) {
+      this.createActionButton(navGroup, "快捷键 ?", () => {
+        if (!shortcutSheetEl) return;
+        shortcutSheetEl.toggleClass("is-open", !shortcutSheetEl.hasClass("is-open"));
+      }, "查看并点选内置快捷输入速查表");
+    }
+
+    if (this.options.enableBuiltinShortcuts) {
+      shortcutSheetEl = editorSection.createDiv({ cls: "lvi-shortcut-sheet" });
+      const hintRow = shortcutSheetEl.createDiv({ cls: "lvi-shortcut-intro" });
+      hintRow.setText("在任意虚线方框内直接键入以下快捷词即可自动展开（^ 上标、_ 下标，点击卡片也可直接插入）：");
+      const chipsWrap = shortcutSheetEl.createDiv({ cls: "lvi-shortcut-chips" });
+      for (const sc of BUILTIN_SHORTCUTS) {
+        const chip = chipsWrap.createEl("button", { cls: "lvi-shortcut-chip" });
+        chip.type = "button";
+        chip.createSpan({ cls: "lvi-shortcut-trigger", text: sc.trigger });
+        chip.createSpan({ cls: "lvi-shortcut-desc", text: sc.label });
+        chip.addEventListener("pointerdown", (e) => e.preventDefault());
+        chip.addEventListener("click", () => {
+          this.visualEditor.insertNode(sc.create());
+        });
+      }
+    }
 
     const canvasHost = editorSection.createDiv({ cls: "lvi-canvas-host" });
 
@@ -145,6 +174,7 @@ export class LatexInputModal extends Modal {
     // Initialize visual editor now that preview & rawInputEl exist
     this.visualEditor = new VisualFormulaEditor(canvasHost, {
       initialLatex: this.options.initialLatex,
+      enableBuiltinShortcuts: this.options.enableBuiltinShortcuts,
       enableLatexSuiteSnippets: this.options.enableLatexSuiteIntegration,
       latexSuiteAdapter: this.options.latexSuiteAdapter,
       onChange: (latex) => {
@@ -211,10 +241,12 @@ export class LatexInputModal extends Modal {
   private createActionButton(
     parent: HTMLElement,
     text: string,
-    onClick: () => void
+    onClick: () => void,
+    title?: string
   ): HTMLButtonElement {
     const btn = parent.createEl("button", { text, cls: "lvi-action-btn" });
     btn.type = "button";
+    if (title) btn.title = title;
     // Prevent losing focus from the active dashed box unnecessarily
     btn.addEventListener("pointerdown", (e) => e.preventDefault());
     btn.addEventListener("click", onClick);

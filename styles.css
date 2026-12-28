@@ -247,6 +247,91 @@
   font-size: 0.82em;
 }
 
+/* Visible blinking insertion caret between characters / modules */
+.lvi-caret-anchor {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  height: 1.25em;
+  vertical-align: middle;
+  border-left: 2px solid var(--interactive-accent);
+  margin: 0 1px;
+  animation: lvi-caret-blink 1.05s steps(2, start) infinite;
+}
+
+.lvi-caret-anchor .lvi-slot-input {
+  width: 3px;
+  min-width: 2px;
+  opacity: 0.01;
+}
+
+@keyframes lvi-caret-blink {
+  0%, 49% {
+    border-left-color: var(--interactive-accent);
+  }
+  50%, 100% {
+    border-left-color: transparent;
+  }
+}
+
+/* Collapsible Built-in Shortcuts Cheat Sheet */
+.lvi-shortcut-sheet {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.lvi-shortcut-sheet.is-open {
+  display: flex;
+}
+
+.lvi-shortcut-intro {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.lvi-shortcut-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.lvi-modal button.lvi-shortcut-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  height: auto;
+  line-height: 1.25;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: 0.76rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lvi-modal button.lvi-shortcut-chip:hover {
+  border-color: var(--interactive-accent);
+}
+
+.lvi-shortcut-trigger {
+  font-family: var(--font-monospace);
+  color: var(--interactive-accent);
+  font-weight: 600;
+}
+
+.lvi-shortcut-desc {
+  color: var(--text-muted);
+}
+
 /* ==========================================================================
    Visual Math Node Layouts
    ========================================================================== */

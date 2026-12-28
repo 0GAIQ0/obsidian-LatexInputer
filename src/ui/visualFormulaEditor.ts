@@ -1,3 +1,4 @@
+import { BUILTIN_SHORTCUTS } from "../ast/builtinShortcuts";
 import {
   collectSlots,
   createSlot,
@@ -21,6 +22,7 @@ import {
 
 export interface VisualEditorOptions {
   initialLatex?: string;
+  enableBuiltinShortcuts: boolean;
   enableLatexSuiteSnippets: boolean;
   latexSuiteAdapter: LatexSuiteAdapter;
   onChange: (latex: string) => void;
@@ -29,11 +31,14 @@ export interface VisualEditorOptions {
 
 /**
  * Interactive AST-based visual formula editor.
- * Every customizable slot renders as a clickable/tappable dashed box (虚线方框).
+ * Every customizable slot renders as a clickable/tappable dashed box (虚线方框),
+ * and the cursor (activeSlotId + activeIndex) can be placed at any position
+ * between characters or modules — never restricted to appending at the end.
  */
 export class VisualFormulaEditor {
   private root: SlotNode;
   private activeSlotId: string;
+  private activeIndex = 0;
   private history: string[] = [];
   private snippets: LatexSuiteSnippet[] = [];
   private activeInputEl: HTMLInputElement | null = null;
@@ -47,7 +52,10 @@ export class VisualFormulaEditor {
       ? parseLatexToSlot(options.initialLatex)
       : createSlot("点击此处输入或从下方选择函数");
     this.activeSlotId = this.root.id;
-    this.snippets = options.latexSuiteAdapter.getSnippets(true);
+    this.activeIndex = this.root.children.length;
+    this.snippets = options.enableLatexSuiteSnippets
+      ? options.latexSuiteAdapter.getSnippets(false)
+      : [];
 
     // If initial latex was parsed into nested slots, focus the first empty slot if any
     if (options.initialLatex) {
@@ -55,6 +63,7 @@ export class VisualFormulaEditor {
       const firstEmpty = slots.find((s) => s.id !== this.root.id && s.children.length === 0);
       if (firstEmpty) {
         this.activeSlotId = firstEmpty.id;
+        this.activeIndex = 0;
       }
     }
 
@@ -73,6 +82,7 @@ export class VisualFormulaEditor {
       this.root.placeholder = "点击此处输入或从下方选择函数";
     }
     this.activeSlotId = this.root.id;
+    this.activeIndex = this.root.children.length;
     this.render(true);
     this.notifyChange();
   }
@@ -81,6 +91,7 @@ export class VisualFormulaEditor {
     this.pushHistory();
     this.root = createSlot("点击此处输入或从下方选择函数");
     this.activeSlotId = this.root.id;
+    this.activeIndex = 0;
     this.render(true);
     this.notifyChange();
   }
@@ -91,6 +102,7 @@ export class VisualFormulaEditor {
     this.root = parseLatexToSlot(prev);
     this.root.placeholder = "点击此处输入或从下方选择函数";
     this.activeSlotId = this.root.id;
+    this.activeIndex = this.root.children.length;
     this.render(true);
     this.notifyChange();
   }
@@ -98,12 +110,16 @@ export class VisualFormulaEditor {
   public insertNode(node: FormulaNode): void {
     this.pushHistory();
     const slot = this.getActiveSlot();
-    slot.children.push(node);
+    const idx = this.clampIndex(slot, this.activeIndex);
+    slot.children.splice(idx, 0, node);
 
     // Automatically move cursor into the first dashed-box slot of the newly inserted template
     const childSlots = getNodeSlots(node);
     if (childSlots.length > 0) {
       this.activeSlotId = childSlots[0].id;
+      this.activeIndex = childSlots[0].children.length;
+    } else {
+      this.activeIndex = idx + 1;
     }
 
     this.render(true);
@@ -114,14 +130,21 @@ export class VisualFormulaEditor {
     if (nodes.length === 0) return;
     this.pushHistory();
     const slot = this.getActiveSlot();
-    slot.children.push(...nodes);
+    const idx = this.clampIndex(slot, this.activeIndex);
+    slot.children.splice(idx, 0, ...nodes);
 
+    let enteredNested = false;
     for (const n of nodes) {
       const childSlots = getNodeSlots(n);
       if (childSlots.length > 0) {
         this.activeSlotId = childSlots[0].id;
+        this.activeIndex = childSlots[0].children.length;
+        enteredNested = true;
         break;
       }
+    }
+    if (!enteredNested) {
+      this.activeIndex = idx + nodes.length;
     }
 
     this.render(true);
@@ -130,29 +153,122 @@ export class VisualFormulaEditor {
 
   public deleteBackward(): void {
     const slot = this.getActiveSlot();
-    if (slot.children.length > 0) {
+    const idx = this.clampIndex(slot, this.activeIndex);
+
+    if (idx > 0) {
       this.pushHistory();
-      slot.children.pop();
+      slot.children.splice(idx - 1, 1);
+      this.activeIndex = idx - 1;
       this.render(true);
       this.notifyChange();
       return;
     }
 
-    // If current slot is empty and nested, navigate to parent slot
+    // At start of a nested slot: step out to parent slot right before this parent node
     const parentInfo = findParentSlotOfSlot(this.root, slot.id);
     if (parentInfo) {
       this.activeSlotId = parentInfo.parentSlot.id;
+      this.activeIndex = parentInfo.nodeIndex;
       this.render(true);
     }
   }
 
+  public deleteForward(): void {
+    const slot = this.getActiveSlot();
+    const idx = this.clampIndex(slot, this.activeIndex);
+
+    if (idx < slot.children.length) {
+      this.pushHistory();
+      slot.children.splice(idx, 1);
+      this.render(true);
+      this.notifyChange();
+    }
+  }
+
+  /**
+   * Jump between dashed-box slots (Tab / Shift+Tab).
+   */
   public moveSlot(direction: 1 | -1): void {
     const slots = collectSlots(this.root);
     if (slots.length <= 1) return;
     const idx = slots.findIndex((s) => s.id === this.activeSlotId);
     const nextIdx = (idx + direction + slots.length) % slots.length;
     this.activeSlotId = slots[nextIdx].id;
+    this.activeIndex = slots[nextIdx].children.length;
     this.render(true);
+  }
+
+  /**
+   * Fine-grained cursor movement (ArrowLeft / ArrowRight & mobile <- / -> buttons):
+   * steps across every character, enters/exits nested dashed-box slots, and lands
+   * cleanly before or after any earlier module so you can insert anywhere.
+   */
+  public stepCursor(direction: 1 | -1): void {
+    const slot = this.getActiveSlot();
+    const idx = this.clampIndex(slot, this.activeIndex);
+
+    if (direction === -1) {
+      if (idx > 0) {
+        const prevNode = slot.children[idx - 1];
+        const childSlots = getNodeSlots(prevNode);
+        if (childSlots.length > 0) {
+          const lastChild = childSlots[childSlots.length - 1];
+          this.activeSlotId = lastChild.id;
+          this.activeIndex = lastChild.children.length;
+        } else {
+          this.activeIndex = idx - 1;
+        }
+        this.render(true);
+        return;
+      }
+
+      // idx === 0: move to previous sibling slot of parent node, or step out before parent node
+      const parentInfo = findParentSlotOfSlot(this.root, slot.id);
+      if (parentInfo) {
+        const parentNode = parentInfo.parentSlot.children[parentInfo.nodeIndex];
+        const siblings = getNodeSlots(parentNode);
+        const sibIdx = siblings.findIndex((s) => s.id === slot.id);
+        if (sibIdx > 0) {
+          this.activeSlotId = siblings[sibIdx - 1].id;
+          this.activeIndex = siblings[sibIdx - 1].children.length;
+        } else {
+          this.activeSlotId = parentInfo.parentSlot.id;
+          this.activeIndex = parentInfo.nodeIndex;
+        }
+        this.render(true);
+      }
+      return;
+    }
+
+    // direction === 1
+    if (idx < slot.children.length) {
+      const nextNode = slot.children[idx];
+      const childSlots = getNodeSlots(nextNode);
+      if (childSlots.length > 0) {
+        this.activeSlotId = childSlots[0].id;
+        this.activeIndex = 0;
+      } else {
+        this.activeIndex = idx + 1;
+      }
+      this.render(true);
+      return;
+    }
+
+    // idx === slot.children.length: move to next sibling slot of parent node, or step out after parent node
+    const parentInfo = findParentSlotOfSlot(this.root, slot.id);
+    if (parentInfo) {
+      const parentNode = parentInfo.parentSlot.children[parentInfo.nodeIndex];
+      const siblings = getNodeSlots(parentNode);
+      const sibIdx = siblings.findIndex((s) => s.id === slot.id);
+      if (sibIdx !== -1 && sibIdx < siblings.length - 1) {
+        this.activeSlotId = siblings[sibIdx + 1].id;
+        this.activeIndex = 0;
+      } else {
+        this.activeSlotId = parentInfo.parentSlot.id;
+        this.activeIndex = parentInfo.nodeIndex + 1;
+      }
+      this.render(true);
+    }
   }
 
   public focusActiveSlot(): void {
@@ -162,7 +278,14 @@ export class VisualFormulaEditor {
   }
 
   private getActiveSlot(): SlotNode {
-    return findSlotById(this.root, this.activeSlotId) ?? this.root;
+    const found = findSlotById(this.root, this.activeSlotId);
+    if (found) return found;
+    this.activeSlotId = this.root.id;
+    return this.root;
+  }
+
+  private clampIndex(slot: SlotNode, idx: number): number {
+    return Math.max(0, Math.min(idx, slot.children.length));
   }
 
   private pushHistory(): void {
@@ -176,18 +299,23 @@ export class VisualFormulaEditor {
     this.options.onChange(this.getLatex());
   }
 
-  private tryExpandLatexSuiteSnippet(slot: SlotNode): boolean {
-    if (!this.options.enableLatexSuiteSnippets) return false;
-    if (slot.children.length === 0) return false;
+  /**
+   * Match LaTeX Suite-style shorthand triggers immediately before activeIndex.
+   * Works with built-in shortcuts (default ON) and optional LaTeX Suite user snippets.
+   */
+  private tryExpandShortcut(slot: SlotNode): boolean {
+    if (!this.options.enableBuiltinShortcuts && !this.options.enableLatexSuiteSnippets) {
+      return false;
+    }
+    const idx = this.clampIndex(slot, this.activeIndex);
+    if (idx === 0) return false;
 
-    // Collect trailing plain single-character TextNodes
+    // Collect plain single-character TextNodes immediately before activeIndex
     const trailingChars: string[] = [];
-    let count = 0;
-    for (let i = slot.children.length - 1; i >= 0 && count < 12; i--) {
+    for (let i = idx - 1; i >= 0 && trailingChars.length < 12; i--) {
       const node = slot.children[i];
       if (node.type === "text" && node.latex.length === 1 && !node.latex.startsWith("\\")) {
         trailingChars.unshift(node.latex);
-        count++;
       } else {
         break;
       }
@@ -195,68 +323,129 @@ export class VisualFormulaEditor {
     if (trailingChars.length === 0) return false;
 
     const tail = trailingChars.join("");
-    // Match longest trigger first
-    const matched = this.snippets
-      .filter((s) => tail.endsWith(s.trigger))
-      .sort((a, b) => b.trigger.length - a.trigger.length)[0];
 
-    if (!matched) return false;
+    // 1. Built-in standalone shortcuts (longest match wins)
+    if (this.options.enableBuiltinShortcuts) {
+      const builtin = BUILTIN_SHORTCUTS
+        .filter((s) => tail.endsWith(s.trigger))
+        .sort((a, b) => b.trigger.length - a.trigger.length)[0];
 
-    // Remove the trigger characters from the slot
-    slot.children.splice(slot.children.length - matched.trigger.length, matched.trigger.length);
-    const newNodes = this.options.latexSuiteAdapter.snippetToNodes(matched);
-    slot.children.push(...newNodes);
+      if (builtin) {
+        const triggerStart = idx - builtin.trigger.length;
+        slot.children.splice(triggerStart, builtin.trigger.length);
 
-    for (const n of newNodes) {
-      const childSlots = getNodeSlots(n);
-      if (childSlots.length > 0) {
-        this.activeSlotId = childSlots[0].id;
-        break;
+        let prevNode: FormulaNode | undefined;
+        let insertAt = triggerStart;
+        if (builtin.wrapsPrevious && triggerStart > 0) {
+          prevNode = slot.children.splice(triggerStart - 1, 1)[0];
+          insertAt = triggerStart - 1;
+        }
+
+        const newNode = builtin.create(prevNode);
+        slot.children.splice(insertAt, 0, newNode);
+
+        if (builtin.wrapsPrevious && prevNode && newNode.type === "power") {
+          // For sr (x^2) / cb (x^3), exponent is already filled — keep cursor right after x^2
+          this.activeIndex = insertAt + 1;
+        } else {
+          const childSlots = getNodeSlots(newNode);
+          if (childSlots.length > 0) {
+            // If wrapsPrevious filled the base slot, jump directly to the next empty slot
+            const targetSlot =
+              builtin.wrapsPrevious && prevNode && childSlots.length > 1
+                ? childSlots[1]
+                : childSlots[0];
+            this.activeSlotId = targetSlot.id;
+            this.activeIndex = targetSlot.children.length;
+          } else {
+            this.activeIndex = insertAt + 1;
+          }
+        }
+        return true;
       }
     }
-    return true;
+
+    // 2. Optional user LaTeX Suite snippets
+    if (this.options.enableLatexSuiteSnippets && this.snippets.length > 0) {
+      const matched = this.snippets
+        .filter((s) => tail.endsWith(s.trigger))
+        .sort((a, b) => b.trigger.length - a.trigger.length)[0];
+
+      if (matched) {
+        const triggerStart = idx - matched.trigger.length;
+        slot.children.splice(triggerStart, matched.trigger.length);
+        const newNodes = this.options.latexSuiteAdapter.snippetToNodes(matched);
+        slot.children.splice(triggerStart, 0, ...newNodes);
+
+        let entered = false;
+        for (const n of newNodes) {
+          const childSlots = getNodeSlots(n);
+          if (childSlots.length > 0) {
+            this.activeSlotId = childSlots[0].id;
+            this.activeIndex = childSlots[0].children.length;
+            entered = true;
+            break;
+          }
+        }
+        if (!entered) {
+          this.activeIndex = triggerStart + newNodes.length;
+        }
+        return true;
+      }
+    }
+
+    return false;
   }
 
   private handleTextInput(text: string): void {
     if (!text) return;
     this.pushHistory();
-    const slot = this.getActiveSlot();
+    let slot = this.getActiveSlot();
 
-    // Quick structural shortcuts when typing single characters
-    if (text === "^") {
-      const prev = slot.children.pop();
+    // Quick structural shortcuts when typing ^ or _ right at activeIndex
+    if (text === "^" && this.options.enableBuiltinShortcuts) {
+      const idx = this.clampIndex(slot, this.activeIndex);
+      const prev = idx > 0 ? slot.children.splice(idx - 1, 1)[0] : undefined;
+      const insertAt = prev ? idx - 1 : idx;
       const powNode: FormulaNode = {
         type: "power",
         id: nextId("pow"),
         base: createSlot("x", prev ? [prev] : []),
         exponent: createSlot("y"),
       };
-      slot.children.push(powNode);
+      slot.children.splice(insertAt, 0, powNode);
       this.activeSlotId = prev ? powNode.exponent.id : powNode.base.id;
+      this.activeIndex = 0;
       this.render(true);
       this.notifyChange();
       return;
     }
 
-    if (text === "_") {
-      const prev = slot.children.pop();
+    if (text === "_" && this.options.enableBuiltinShortcuts) {
+      const idx = this.clampIndex(slot, this.activeIndex);
+      const prev = idx > 0 ? slot.children.splice(idx - 1, 1)[0] : undefined;
+      const insertAt = prev ? idx - 1 : idx;
       const subNode: FormulaNode = {
         type: "subscript",
         id: nextId("sub"),
         base: createSlot("x", prev ? [prev] : []),
         subscript: createSlot("i"),
       };
-      slot.children.push(subNode);
+      slot.children.splice(insertAt, 0, subNode);
       this.activeSlotId = prev ? subNode.subscript.id : subNode.base.id;
+      this.activeIndex = 0;
       this.render(true);
       this.notifyChange();
       return;
     }
 
     for (const ch of text) {
-      slot.children.push(createTextNode(ch, ch));
+      slot = this.getActiveSlot();
+      const idx = this.clampIndex(slot, this.activeIndex);
+      slot.children.splice(idx, 0, createTextNode(ch, ch));
+      this.activeIndex = idx + 1;
       if (ch !== " ") {
-        this.tryExpandLatexSuiteSnippet(slot);
+        this.tryExpandShortcut(slot);
       }
     }
 
@@ -272,6 +461,7 @@ export class VisualFormulaEditor {
     canvas.addEventListener("pointerdown", (e) => {
       if (e.target === canvas) {
         this.activeSlotId = this.root.id;
+        this.activeIndex = this.root.children.length;
         this.render(true);
       }
     });
@@ -287,9 +477,76 @@ export class VisualFormulaEditor {
     }
   }
 
+  private createActiveInput(slot: SlotNode, isRoot: boolean, isEmpty: boolean): HTMLInputElement {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "lvi-slot-input";
+    input.autocomplete = "off";
+    input.autocapitalize = "off";
+    input.spellcheck = false;
+    input.setAttribute("inputmode", "text");
+    input.setAttribute("aria-label", "公式槽位输入框");
+    if (isEmpty && slot.placeholder) {
+      input.placeholder = isRoot ? slot.placeholder : slot.placeholder;
+    }
+
+    input.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+    });
+    input.addEventListener("compositionstart", () => {
+      this.isComposing = true;
+    });
+    input.addEventListener("compositionend", () => {
+      this.isComposing = false;
+      const val = input.value;
+      input.value = "";
+      this.handleTextInput(val);
+    });
+    input.addEventListener("input", () => {
+      if (this.isComposing) return;
+      const val = input.value;
+      if (!val) return;
+      input.value = "";
+      this.handleTextInput(val);
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && input.value === "") {
+        e.preventDefault();
+        this.deleteBackward();
+      } else if (e.key === "Delete" && input.value === "") {
+        e.preventDefault();
+        this.deleteForward();
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        this.moveSlot(e.shiftKey ? -1 : 1);
+      } else if (e.key === "ArrowRight" && input.value === "") {
+        e.preventDefault();
+        this.stepCursor(1);
+      } else if (e.key === "ArrowLeft" && input.value === "") {
+        e.preventDefault();
+        this.stepCursor(-1);
+      } else if (e.key === "Home" && input.value === "") {
+        e.preventDefault();
+        this.activeIndex = 0;
+        this.render(true);
+      } else if (e.key === "End" && input.value === "") {
+        e.preventDefault();
+        this.activeIndex = this.getActiveSlot().children.length;
+        this.render(true);
+      } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        this.options.onSubmit();
+      }
+    });
+
+    this.activeInputEl = input;
+    return input;
+  }
+
   private renderSlot(slot: SlotNode, isRoot = false): HTMLElement {
     const isActive = slot.id === this.activeSlotId;
     const isEmpty = slot.children.length === 0;
+    const caretIdx = isActive ? this.clampIndex(slot, this.activeIndex) : -1;
 
     const el = document.createElement("span");
     el.className = [
@@ -302,11 +559,22 @@ export class VisualFormulaEditor {
       .join(" ");
     el.dataset.slotId = slot.id;
 
-    // Click / tap anywhere on the dashed box focuses this slot directly
+    const childElements: HTMLElement[] = [];
+
+    // Click / tap on the slot container itself places the cursor at the closest gap
     el.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
-      if (this.activeSlotId !== slot.id) {
+      let targetIndex = slot.children.length;
+      for (let i = 0; i < childElements.length; i++) {
+        const rect = childElements[i].getBoundingClientRect();
+        if (e.clientX < rect.left + rect.width / 2) {
+          targetIndex = i;
+          break;
+        }
+      }
+      if (this.activeSlotId !== slot.id || this.activeIndex !== targetIndex) {
         this.activeSlotId = slot.id;
+        this.activeIndex = targetIndex;
         this.render(true);
       } else {
         this.focusActiveSlot();
@@ -320,60 +588,39 @@ export class VisualFormulaEditor {
       el.appendChild(ph);
     }
 
-    for (const child of slot.children) {
-      el.appendChild(this.renderNode(child));
-    }
-
-    if (isActive) {
-      const input = document.createElement("input");
-      input.type = "text";
-      input.className = "lvi-slot-input";
-      input.autocomplete = "off";
-      input.autocapitalize = "off";
-      input.spellcheck = false;
-      input.setAttribute("inputmode", "text");
-      input.setAttribute("aria-label", "公式槽位输入框");
-      if (isEmpty && slot.placeholder) {
-        input.placeholder = isRoot ? slot.placeholder : slot.placeholder;
+    for (let i = 0; i <= slot.children.length; i++) {
+      if (isActive && i === caretIdx) {
+        const input = this.createActiveInput(slot, isRoot, isEmpty);
+        if (!isEmpty) {
+          const caretWrap = document.createElement("span");
+          caretWrap.className = "lvi-caret-anchor";
+          caretWrap.appendChild(input);
+          el.appendChild(caretWrap);
+        } else {
+          el.appendChild(input);
+        }
       }
 
-      input.addEventListener("compositionstart", () => {
-        this.isComposing = true;
-      });
-      input.addEventListener("compositionend", () => {
-        this.isComposing = false;
-        const val = input.value;
-        input.value = "";
-        this.handleTextInput(val);
-      });
-      input.addEventListener("input", () => {
-        if (this.isComposing) return;
-        const val = input.value;
-        if (!val) return;
-        input.value = "";
-        this.handleTextInput(val);
-      });
-      input.addEventListener("keydown", (e) => {
-        if (e.key === "Backspace" && input.value === "") {
-          e.preventDefault();
-          this.deleteBackward();
-        } else if (e.key === "Tab") {
-          e.preventDefault();
-          this.moveSlot(e.shiftKey ? -1 : 1);
-        } else if (e.key === "ArrowRight" && input.value === "") {
-          e.preventDefault();
-          this.moveSlot(1);
-        } else if (e.key === "ArrowLeft" && input.value === "") {
-          e.preventDefault();
-          this.moveSlot(-1);
-        } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-          e.preventDefault();
-          this.options.onSubmit();
-        }
-      });
-
-      this.activeInputEl = input;
-      el.appendChild(input);
+      if (i < slot.children.length) {
+        const childEl = this.renderNode(slot.children[i]);
+        const nodeIdx = i;
+        // Clicking/tapping on any character or outer chrome of a module places cursor before/after it
+        childEl.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          const rect = childEl.getBoundingClientRect();
+          const placeAfter = e.clientX >= rect.left + rect.width / 2;
+          const targetIdx = placeAfter ? nodeIdx + 1 : nodeIdx;
+          if (this.activeSlotId !== slot.id || this.activeIndex !== targetIdx) {
+            this.activeSlotId = slot.id;
+            this.activeIndex = targetIdx;
+            this.render(true);
+          } else {
+            this.focusActiveSlot();
+          }
+        });
+        childElements.push(childEl);
+        el.appendChild(childEl);
+      }
     }
 
     return el;

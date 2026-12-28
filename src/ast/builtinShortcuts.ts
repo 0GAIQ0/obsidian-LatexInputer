@@ -1,0 +1,356 @@
+import {
+  createSlot,
+  createTextNode,
+  FormulaNode,
+  nextId,
+} from "../ast/formulaAst";
+
+export interface BuiltinShortcut {
+  trigger: string;
+  label: string;
+  category: "结构" | "微积分" | "希腊字母" | "符号";
+  /** If true, consumes the node immediately before the trigger as base (e.g. sr -> x^2) */
+  wrapsPrevious?: boolean;
+  create: (prevNode?: FormulaNode) => FormulaNode;
+}
+
+/**
+ * Built-in LaTeX Suite-style shorthand triggers that work out of the box
+ * inside any dashed-box slot without requiring the external LaTeX Suite plugin.
+ */
+export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
+  // Structures
+  {
+    trigger: "//",
+    label: "分数 a/b",
+    category: "结构",
+    create: () => ({
+      type: "fraction",
+      id: nextId("frac"),
+      numerator: createSlot("a"),
+      denominator: createSlot("b"),
+      style: "frac",
+    }),
+  },
+  {
+    trigger: "@fr",
+    label: "分数 a/b",
+    category: "结构",
+    create: () => ({
+      type: "fraction",
+      id: nextId("frac"),
+      numerator: createSlot("a"),
+      denominator: createSlot("b"),
+      style: "frac",
+    }),
+  },
+  {
+    trigger: "sq",
+    label: "平方根 √x",
+    category: "结构",
+    create: () => ({
+      type: "root",
+      id: nextId("root"),
+      radicand: createSlot("x"),
+    }),
+  },
+  {
+    trigger: "@rt",
+    label: "平方根 √x",
+    category: "结构",
+    create: () => ({
+      type: "root",
+      id: nextId("root"),
+      radicand: createSlot("x"),
+    }),
+  },
+  {
+    trigger: "@nrt",
+    label: "n次根 ⁿ√x",
+    category: "结构",
+    create: () => ({
+      type: "root",
+      id: nextId("root"),
+      index: createSlot("n"),
+      radicand: createSlot("x"),
+    }),
+  },
+  {
+    trigger: "sr",
+    label: "平方 x²",
+    category: "结构",
+    wrapsPrevious: true,
+    create: (prev) => ({
+      type: "power",
+      id: nextId("pow"),
+      base: createSlot("x", prev ? [prev] : []),
+      exponent: createSlot("y", [createTextNode("2", "2")]),
+    }),
+  },
+  {
+    trigger: "cb",
+    label: "立方 x³",
+    category: "结构",
+    wrapsPrevious: true,
+    create: (prev) => ({
+      type: "power",
+      id: nextId("pow"),
+      base: createSlot("x", prev ? [prev] : []),
+      exponent: createSlot("y", [createTextNode("3", "3")]),
+    }),
+  },
+  {
+    trigger: "@ss",
+    label: "上下标 xᵢⁿ",
+    category: "结构",
+    wrapsPrevious: true,
+    create: (prev) => ({
+      type: "subsuper",
+      id: nextId("ss"),
+      base: createSlot("x", prev ? [prev] : []),
+      subscript: createSlot("i"),
+      superscript: createSlot("n"),
+    }),
+  },
+  {
+    trigger: "@(",
+    label: "自适应括号 ( )",
+    category: "结构",
+    create: () => ({
+      type: "bracket",
+      id: nextId("brk"),
+      kind: "paren",
+      content: createSlot("x"),
+    }),
+  },
+  {
+    trigger: "@[",
+    label: "自适应方括号 [ ]",
+    category: "结构",
+    create: () => ({
+      type: "bracket",
+      id: nextId("brk"),
+      kind: "bracket",
+      content: createSlot("x"),
+    }),
+  },
+  {
+    trigger: "@{",
+    label: "集合花括号 { }",
+    category: "结构",
+    create: () => ({
+      type: "bracket",
+      id: nextId("brk"),
+      kind: "brace",
+      content: createSlot("x"),
+    }),
+  },
+  {
+    trigger: "@|",
+    label: "绝对值 |x|",
+    category: "结构",
+    create: () => ({
+      type: "bracket",
+      id: nextId("brk"),
+      kind: "abs",
+      content: createSlot("x"),
+    }),
+  },
+  {
+    trigger: "@vec",
+    label: "向量 x⃗",
+    category: "结构",
+    create: () => ({
+      type: "accent",
+      id: nextId("acc"),
+      kind: "vec",
+      content: createSlot("x"),
+    }),
+  },
+  {
+    trigger: "@hat",
+    label: "帽符 x̂",
+    category: "结构",
+    create: () => ({
+      type: "accent",
+      id: nextId("acc"),
+      kind: "hat",
+      content: createSlot("x"),
+    }),
+  },
+  {
+    trigger: "@bar",
+    label: "上横线 x̄",
+    category: "结构",
+    create: () => ({
+      type: "accent",
+      id: nextId("acc"),
+      kind: "bar",
+      content: createSlot("x"),
+    }),
+  },
+  {
+    trigger: "@ce",
+    label: "化学式 \\ce{}",
+    category: "结构",
+    create: () => ({
+      type: "chem",
+      id: nextId("ce"),
+      variant: "expr",
+      primary: createSlot("H2O"),
+    }),
+  },
+
+  // Calculus
+  {
+    trigger: "@int",
+    label: "定积分 ∫ₐᵇ",
+    category: "微积分",
+    create: () => ({
+      type: "integral",
+      id: nextId("int"),
+      kind: "int",
+      hasLimits: true,
+      lower: createSlot("a"),
+      upper: createSlot("b"),
+      integrand: createSlot("f(x)"),
+      differential: createSlot("x"),
+    }),
+  },
+  {
+    trigger: "@oint",
+    label: "封闭积分 ∮",
+    category: "微积分",
+    create: () => ({
+      type: "integral",
+      id: nextId("oint"),
+      kind: "oint",
+      hasLimits: true,
+      lower: createSlot("C"),
+      upper: createSlot(""),
+      integrand: createSlot("f"),
+      differential: createSlot("s"),
+    }),
+  },
+  {
+    trigger: "@iint",
+    label: "二重积分 ∬",
+    category: "微积分",
+    create: () => ({
+      type: "integral",
+      id: nextId("iint"),
+      kind: "iint",
+      hasLimits: true,
+      lower: createSlot("D"),
+      upper: createSlot(""),
+      integrand: createSlot("f(x,y)"),
+      differential: createSlot("A"),
+    }),
+  },
+  {
+    trigger: "@iiint",
+    label: "三重积分 ∭",
+    category: "微积分",
+    create: () => ({
+      type: "integral",
+      id: nextId("iiint"),
+      kind: "iiint",
+      hasLimits: true,
+      lower: createSlot("Ω"),
+      upper: createSlot(""),
+      integrand: createSlot("f"),
+      differential: createSlot("V"),
+    }),
+  },
+  {
+    trigger: "@sum",
+    label: "求和 ∑",
+    category: "微积分",
+    create: () => ({
+      type: "bigop",
+      id: nextId("sum"),
+      kind: "sum",
+      lower: createSlot("i=1"),
+      upper: createSlot("n"),
+      body: createSlot("a_i"),
+    }),
+  },
+  {
+    trigger: "@prod",
+    label: "连乘 ∏",
+    category: "微积分",
+    create: () => ({
+      type: "bigop",
+      id: nextId("prod"),
+      kind: "prod",
+      lower: createSlot("i=1"),
+      upper: createSlot("n"),
+      body: createSlot("a_i"),
+    }),
+  },
+  {
+    trigger: "@lim",
+    label: "极限 lim",
+    category: "微积分",
+    create: () => ({
+      type: "limit",
+      id: nextId("lim"),
+      variable: createSlot("x"),
+      target: createSlot("a"),
+      body: createSlot("f(x)"),
+    }),
+  },
+
+  // Greek letters (@x)
+  ...(
+    [
+      ["@a", "\\alpha", "α"],
+      ["@b", "\\beta", "β"],
+      ["@g", "\\gamma", "γ"],
+      ["@d", "\\delta", "δ"],
+      ["@e", "\\varepsilon", "ε"],
+      ["@z", "\\zeta", "ζ"],
+      ["@t", "\\theta", "θ"],
+      ["@l", "\\lambda", "λ"],
+      ["@m", "\\mu", "μ"],
+      ["@p", "\\pi", "π"],
+      ["@r", "\\rho", "ρ"],
+      ["@s", "\\sigma", "σ"],
+      ["@ph", "\\varphi", "φ"],
+      ["@ps", "\\psi", "ψ"],
+      ["@w", "\\omega", "ω"],
+      ["@G", "\\Gamma", "Γ"],
+      ["@D", "\\Delta", "Δ"],
+      ["@T", "\\Theta", "Θ"],
+      ["@L", "\\Lambda", "Λ"],
+      ["@S", "\\Sigma", "Σ"],
+      ["@O", "\\Omega", "Ω"],
+    ] as Array<[string, string, string]>
+  ).map(([trigger, latex, glyph]): BuiltinShortcut => ({
+    trigger,
+    label: glyph,
+    category: "希腊字母",
+    create: () => createTextNode(latex, glyph),
+  })),
+
+  // Operators & Relations
+  ...(
+    [
+      ["oo", "\\infty", "∞"],
+      ["!=", "\\neq", "≠"],
+      ["<=", "\\le", "≤"],
+      [">=", "\\ge", "≥"],
+      ["->", "\\to", "→"],
+      ["=>", "\\implies", "⇒"],
+      ["<=>", "\\iff", "⇔"],
+      ["+-", "\\pm", "±"],
+      ["xx", "\\times", "×"],
+      ["~~", "\\approx", "≈"],
+    ] as Array<[string, string, string]>
+  ).map(([trigger, latex, glyph]): BuiltinShortcut => ({
+    trigger,
+    label: glyph,
+    category: "符号",
+    create: () => createTextNode(latex, glyph),
+  })),
+];

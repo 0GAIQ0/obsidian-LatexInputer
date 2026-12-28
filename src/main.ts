@@ -171,6 +171,7 @@ export default class LatexVisualInputerPlugin extends Plugin {
     const modal = new LatexInputModal(this.app, {
       initialLatex,
       initialMode,
+      enableBuiltinShortcuts: this.settings.enableBuiltinShortcuts,
       enableLatexSuiteIntegration: this.settings.enableLatexSuiteIntegration,
       latexSuiteAdapter: this.latexSuiteAdapter,
       onSubmit: (latex: string, mode: OutputWrapMode) => {
