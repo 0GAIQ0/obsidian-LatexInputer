@@ -423,16 +423,38 @@ export class VisualFormulaEditor {
 
     if (text === "_" && this.options.enableBuiltinShortcuts) {
       const idx = this.clampIndex(slot, this.activeIndex);
-      const prev = idx > 0 ? slot.children.splice(idx - 1, 1)[0] : undefined;
-      const insertAt = prev ? idx - 1 : idx;
+      const prev = idx > 0 ? slot.children[idx - 1] : undefined;
+
+      // Support "@_" -> subsuper (x_i^n) without letting "_" hijack "@" as subscript base
+      if (prev && prev.type === "text" && prev.latex === "@") {
+        slot.children.splice(idx - 1, 1); // remove "@"
+        const baseNode = idx - 1 > 0 ? slot.children.splice(idx - 2, 1)[0] : undefined;
+        const insertAt = baseNode ? idx - 2 : idx - 1;
+        const ssNode: FormulaNode = {
+          type: "subsuper",
+          id: nextId("ss"),
+          base: createSlot("x", baseNode ? [baseNode] : []),
+          subscript: createSlot("i"),
+          superscript: createSlot("n"),
+        };
+        slot.children.splice(insertAt, 0, ssNode);
+        this.activeSlotId = baseNode ? ssNode.subscript.id : ssNode.base.id;
+        this.activeIndex = 0;
+        this.render(true);
+        this.notifyChange();
+        return;
+      }
+
+      const base = idx > 0 ? slot.children.splice(idx - 1, 1)[0] : undefined;
+      const insertAt = base ? idx - 1 : idx;
       const subNode: FormulaNode = {
         type: "subscript",
         id: nextId("sub"),
-        base: createSlot("x", prev ? [prev] : []),
+        base: createSlot("x", base ? [base] : []),
         subscript: createSlot("i"),
       };
       slot.children.splice(insertAt, 0, subNode);
-      this.activeSlotId = prev ? subNode.subscript.id : subNode.base.id;
+      this.activeSlotId = base ? subNode.subscript.id : subNode.base.id;
       this.activeIndex = 0;
       this.render(true);
       this.notifyChange();
