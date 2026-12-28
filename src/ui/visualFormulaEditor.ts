@@ -400,70 +400,67 @@ export class VisualFormulaEditor {
   private handleTextInput(text: string): void {
     if (!text) return;
     this.pushHistory();
-    let slot = this.getActiveSlot();
 
-    // Quick structural shortcuts when typing ^ or _ right at activeIndex
-    if (text === "^" && this.options.enableBuiltinShortcuts) {
+    // Normalize common full-width symbols from Chinese/mobile IMEs for shortcut keys
+    const normalized = text
+      .replace(/＠/g, "@")
+      .replace(/＿/g, "_")
+      .replace(/＾/g, "^");
+
+    for (const ch of normalized) {
+      const slot = this.getActiveSlot();
       const idx = this.clampIndex(slot, this.activeIndex);
-      const prev = idx > 0 ? slot.children.splice(idx - 1, 1)[0] : undefined;
-      const insertAt = prev ? idx - 1 : idx;
-      const powNode: FormulaNode = {
-        type: "power",
-        id: nextId("pow"),
-        base: createSlot("x", prev ? [prev] : []),
-        exponent: createSlot("y"),
-      };
-      slot.children.splice(insertAt, 0, powNode);
-      this.activeSlotId = prev ? powNode.exponent.id : powNode.base.id;
-      this.activeIndex = 0;
-      this.render(true);
-      this.notifyChange();
-      return;
-    }
 
-    if (text === "_" && this.options.enableBuiltinShortcuts) {
-      const idx = this.clampIndex(slot, this.activeIndex);
-      const prev = idx > 0 ? slot.children[idx - 1] : undefined;
-
-      // Support "@_" -> subsuper (x_i^n) without letting "_" hijack "@" as subscript base
-      if (prev && prev.type === "text" && prev.latex === "@") {
-        slot.children.splice(idx - 1, 1); // remove "@"
-        const baseNode = idx - 1 > 0 ? slot.children.splice(idx - 2, 1)[0] : undefined;
-        const insertAt = baseNode ? idx - 2 : idx - 1;
-        const ssNode: FormulaNode = {
-          type: "subsuper",
-          id: nextId("ss"),
-          base: createSlot("x", baseNode ? [baseNode] : []),
-          subscript: createSlot("i"),
-          superscript: createSlot("n"),
+      if (ch === "^" && this.options.enableBuiltinShortcuts) {
+        const prev = idx > 0 ? slot.children.splice(idx - 1, 1)[0] : undefined;
+        const insertAt = prev ? idx - 1 : idx;
+        const powNode: FormulaNode = {
+          type: "power",
+          id: nextId("pow"),
+          base: createSlot("x", prev ? [prev] : []),
+          exponent: createSlot("y"),
         };
-        slot.children.splice(insertAt, 0, ssNode);
-        this.activeSlotId = baseNode ? ssNode.subscript.id : ssNode.base.id;
+        slot.children.splice(insertAt, 0, powNode);
+        this.activeSlotId = prev ? powNode.exponent.id : powNode.base.id;
         this.activeIndex = 0;
-        this.render(true);
-        this.notifyChange();
-        return;
+        continue;
       }
 
-      const base = idx > 0 ? slot.children.splice(idx - 1, 1)[0] : undefined;
-      const insertAt = base ? idx - 1 : idx;
-      const subNode: FormulaNode = {
-        type: "subscript",
-        id: nextId("sub"),
-        base: createSlot("x", base ? [base] : []),
-        subscript: createSlot("i"),
-      };
-      slot.children.splice(insertAt, 0, subNode);
-      this.activeSlotId = base ? subNode.subscript.id : subNode.base.id;
-      this.activeIndex = 0;
-      this.render(true);
-      this.notifyChange();
-      return;
-    }
+      if (ch === "_" && this.options.enableBuiltinShortcuts) {
+        const prev = idx > 0 ? slot.children[idx - 1] : undefined;
 
-    for (const ch of text) {
-      slot = this.getActiveSlot();
-      const idx = this.clampIndex(slot, this.activeIndex);
+        // Support "@_" -> subsuper (x_i^n) cleanly in both 1-char and multi-char IME input
+        if (prev && prev.type === "text" && prev.latex === "@") {
+          slot.children.splice(idx - 1, 1); // remove "@"
+          const baseNode = idx - 1 > 0 ? slot.children.splice(idx - 2, 1)[0] : undefined;
+          const insertAt = baseNode ? idx - 2 : idx - 1;
+          const ssNode: FormulaNode = {
+            type: "subsuper",
+            id: nextId("ss"),
+            base: createSlot("x", baseNode ? [baseNode] : []),
+            subscript: createSlot("i"),
+            superscript: createSlot("n"),
+          };
+          slot.children.splice(insertAt, 0, ssNode);
+          this.activeSlotId = baseNode ? ssNode.subscript.id : ssNode.base.id;
+          this.activeIndex = 0;
+          continue;
+        }
+
+        const base = idx > 0 ? slot.children.splice(idx - 1, 1)[0] : undefined;
+        const insertAt = base ? idx - 1 : idx;
+        const subNode: FormulaNode = {
+          type: "subscript",
+          id: nextId("sub"),
+          base: createSlot("x", base ? [base] : []),
+          subscript: createSlot("i"),
+        };
+        slot.children.splice(insertAt, 0, subNode);
+        this.activeSlotId = base ? subNode.subscript.id : subNode.base.id;
+        this.activeIndex = 0;
+        continue;
+      }
+
       slot.children.splice(idx, 0, createTextNode(ch, ch));
       this.activeIndex = idx + 1;
       if (ch !== " ") {

@@ -62,6 +62,7 @@ export class LatexInputModal extends Modal {
     const header = contentEl.createDiv({ cls: "lvi-header" });
     const titleGroup = header.createDiv({ cls: "lvi-title-group" });
     titleGroup.createEl("h3", { text: "LaTeX 可视化公式输入器", cls: "lvi-title" });
+    titleGroup.createSpan({ cls: "lvi-badge lvi-badge-standalone", text: "v1.2.3" });
 
     if (this.options.enableLatexSuiteIntegration) {
       const badge = titleGroup.createSpan({

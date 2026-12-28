@@ -116,6 +116,19 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     }),
   },
   {
+    trigger: "\\ss",
+    label: "上下标 xᵢⁿ",
+    category: "结构",
+    wrapsPrevious: true,
+    create: (prev) => ({
+      type: "subsuper",
+      id: nextId("ss"),
+      base: createSlot("x", prev ? [prev] : []),
+      subscript: createSlot("i"),
+      superscript: createSlot("n"),
+    }),
+  },
+  {
     trigger: "@(",
     label: "自适应括号 ( )",
     category: "结构",
