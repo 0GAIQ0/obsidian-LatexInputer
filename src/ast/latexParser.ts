@@ -117,6 +117,38 @@ export const LATEX_DISPLAY_MAP: Record<string, string> = {
   "\\uparrow": "↑",
   "\\rightleftharpoons": "⇌",
   "\\AA": "Å",
+  "\\leqslant": "⩽",
+  "\\geqslant": "⩾",
+  "\\blacksquare": "■",
+  "\\square": "□",
+  "\\triangleq": "≜",
+  "\\nless": "≮",
+  "\\ngtr": "≯",
+  "\\nsubseteq": "⊈",
+  "\\subsetneq": "⊊",
+  "\\supsetneq": "⊋",
+  "\\mid": "∣",
+  "\\nmid": "∤",
+  "\\setminus": "∖",
+  "\\leftrightarrow": "↔",
+  "\\Leftarrow": "⇐",
+  "\\Rightarrow": "⇒",
+  "\\hookrightarrow": "↪",
+  "\\twoheadrightarrow": "↠",
+  "\\angle": "∠",
+  "\\measuredangle": "∡",
+  "\\triangle": "△",
+  "\\star": "⋆",
+  "\\odot": "⊙",
+  "\\dagger": "†",
+  "\\ddagger": "‡",
+  "\\aleph": "ℵ",
+  "\\ell": "ℓ",
+  "\\Re": "ℜ",
+  "\\Im": "ℑ",
+  "\\wp": "℘",
+  "\\mathbb{P}": "ℙ",
+  "\\mathbb{E}": "𝔼",
 };
 
 const INTEGRAL_COMMANDS: Record<string, IntegralKind> = {
@@ -514,6 +546,34 @@ class LatexParser {
             id: nextId("ce"),
             variant: "expr",
             primary: content,
+          });
+          continue;
+        }
+
+        if (name === "cancel") {
+          const inner = this.readGroup();
+          const content = parseLatexToSlot(inner);
+          content.placeholder = "x";
+          nodes.push({
+            type: "cancel",
+            id: nextId("can"),
+            content,
+          });
+          continue;
+        }
+
+        if (name === "cancelto") {
+          const targetRaw = this.readGroup();
+          const inner = this.readGroup();
+          const target = parseLatexToSlot(targetRaw);
+          target.placeholder = "0";
+          const content = parseLatexToSlot(inner);
+          content.placeholder = "x";
+          nodes.push({
+            type: "cancel",
+            id: nextId("can"),
+            content,
+            target,
           });
           continue;
         }

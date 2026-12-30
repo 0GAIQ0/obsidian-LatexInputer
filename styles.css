@@ -621,6 +621,39 @@
   user-select: none;
 }
 
+/* Cancel (\cancel / \cancelto) visual diagonal strike */
+.lvi-cancel {
+  align-items: center;
+  gap: 2px;
+}
+
+.lvi-cancel-body {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    var(--color-red, #e5534b) 50%,
+    transparent calc(50% + 1px)
+  );
+  border-radius: 4px;
+}
+
+.lvi-cancel-to {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 0.72em;
+  align-self: flex-start;
+  transform: translateY(-0.35em);
+}
+
+.lvi-cancel-arrow {
+  color: var(--color-red, #e5534b);
+  user-select: none;
+}
+
 /* ==========================================================================
    Preview & Raw LaTeX Bar
    ========================================================================== */

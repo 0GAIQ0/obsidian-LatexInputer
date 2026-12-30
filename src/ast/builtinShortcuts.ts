@@ -216,6 +216,16 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
       primary: createSlot("H2O"),
     }),
   },
+  {
+    trigger: "\\cancel",
+    label: "约分划掉",
+    category: "结构",
+    create: () => ({
+      type: "cancel",
+      id: nextId("can"),
+      content: createSlot("x"),
+    }),
+  },
 
   // Calculus (using standard \command syntax — zero conflict with @greek)
   {
@@ -362,13 +372,17 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
       ["=>", "\\implies", "⇒"],
       ["<->", "\\iff", "⇔"],
       ["+-", "\\pm", "±"],
-      ["xx", "\\times", "×"],
+      ["-+", "\\mp", "∓"],
+      ["xx", "\\times", "× 叉乘"],
+      ["**", "\\cdot", "· 点乘"],
+      ["\\times", "\\times", "× 叉乘"],
+      ["\\cdot", "\\cdot", "· 点乘"],
       ["~~", "\\approx", "≈"],
     ] as Array<[string, string, string]>
   ).map(([trigger, latex, glyph]): BuiltinShortcut => ({
     trigger,
     label: glyph,
     category: "符号",
-    create: () => createTextNode(latex, glyph),
+    create: () => createTextNode(latex, glyph.split(" ")[0]),
   })),
 ];

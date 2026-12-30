@@ -172,6 +172,14 @@ export type ChemNode = {
   extra?: SlotNode;
 };
 
+export type CancelNode = {
+  type: "cancel";
+  id: string;
+  content: SlotNode;
+  /** Optional target value for \cancelto{target}{content} */
+  target?: SlotNode;
+};
+
 export type FormulaNode =
   | TextNode
   | FractionNode
@@ -189,7 +197,8 @@ export type FormulaNode =
   | FunctionNode
   | TextStyleNode
   | BraketNode
-  | ChemNode;
+  | ChemNode
+  | CancelNode;
 
 let idCounter = 1;
 export function nextId(prefix = "n"): string {
@@ -295,6 +304,8 @@ export function getNodeSlots(node: FormulaNode): SlotNode[] {
       if (node.extra) slots.push(node.extra);
       return slots;
     }
+    case "cancel":
+      return node.target ? [node.content, node.target] : [node.content];
   }
 }
 
@@ -537,6 +548,15 @@ export function serializeNode(node: FormulaNode): string {
         cond = `[][${down}]`;
       }
       return `\\ce{${lhs} ${arrow}${cond} ${rhs}}`;
+    }
+
+    case "cancel": {
+      const inner = serializeSlot(node.content);
+      if (node.target) {
+        const t = serializeSlot(node.target).trim();
+        return `\\cancelto{${t}}{${inner}}`;
+      }
+      return `\\cancel{${inner}}`;
     }
   }
 }

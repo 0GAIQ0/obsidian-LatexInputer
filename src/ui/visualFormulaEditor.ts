@@ -1093,6 +1093,28 @@ export class VisualFormulaEditor {
         }
         return wrap;
       }
+
+      case "cancel": {
+        const wrap = document.createElement("span");
+        wrap.className = "lvi-node lvi-cancel";
+
+        const body = document.createElement("span");
+        body.className = "lvi-cancel-body";
+        body.appendChild(this.renderSlot(node.content));
+        wrap.appendChild(body);
+
+        if (node.target) {
+          const toWrap = document.createElement("span");
+          toWrap.className = "lvi-cancel-to";
+          const arrow = document.createElement("span");
+          arrow.className = "lvi-cancel-arrow";
+          arrow.textContent = "↗";
+          toWrap.appendChild(arrow);
+          toWrap.appendChild(this.renderSlot(node.target));
+          wrap.appendChild(toWrap);
+        }
+        return wrap;
+      }
     }
   }
 

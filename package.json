@@ -1,6 +1,6 @@
 {
   "name": "obsidian-latex-inputer",
-  "version": "1.2.4",
+  "version": "1.3.0",
   "description": "Visual LaTeX formula editor plugin for Obsidian (Desktop & Mobile) with LaTeX Suite integration.",
   "main": "main.js",
   "scripts": {
