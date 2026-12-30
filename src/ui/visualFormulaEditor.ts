@@ -23,6 +23,7 @@ import {
 export interface VisualEditorOptions {
   initialLatex?: string;
   enableBuiltinShortcuts: boolean;
+  inequalityStyle: "standard" | "slanted";
   enableLatexSuiteSnippets: boolean;
   latexSuiteAdapter: LatexSuiteAdapter;
   onChange: (latex: string) => void;
@@ -341,7 +342,14 @@ export class VisualFormulaEditor {
           insertAt = triggerStart - 1;
         }
 
-        const newNode = builtin.create(prevNode);
+        let newNode = builtin.create(prevNode);
+        if (this.options.inequalityStyle === "slanted") {
+          if (builtin.trigger === "<=") {
+            newNode = createTextNode("\\leqslant", "⩽");
+          } else if (builtin.trigger === ">=") {
+            newNode = createTextNode("\\geqslant", "⩾");
+          }
+        }
         slot.children.splice(insertAt, 0, newNode);
 
         if (builtin.wrapsPrevious && prevNode && newNode.type === "power") {

@@ -172,6 +172,7 @@ export default class LatexVisualInputerPlugin extends Plugin {
       initialLatex,
       initialMode,
       enableBuiltinShortcuts: this.settings.enableBuiltinShortcuts,
+      inequalityStyle: this.settings.inequalityStyle,
       enableLatexSuiteIntegration: this.settings.enableLatexSuiteIntegration,
       latexSuiteAdapter: this.latexSuiteAdapter,
       onSubmit: (latex: string, mode: OutputWrapMode) => {

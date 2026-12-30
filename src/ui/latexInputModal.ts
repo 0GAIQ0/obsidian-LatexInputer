@@ -20,6 +20,7 @@ export interface LatexInputModalOptions {
   initialLatex?: string;
   initialMode: OutputWrapMode;
   enableBuiltinShortcuts: boolean;
+  inequalityStyle: "standard" | "slanted";
   enableLatexSuiteIntegration: boolean;
   latexSuiteAdapter: LatexSuiteAdapter;
   onSubmit: (latex: string, mode: OutputWrapMode) => void;
@@ -62,7 +63,7 @@ export class LatexInputModal extends Modal {
     const header = contentEl.createDiv({ cls: "lvi-header" });
     const titleGroup = header.createDiv({ cls: "lvi-title-group" });
     titleGroup.createEl("h3", { text: "LaTeX 可视化公式输入器", cls: "lvi-title" });
-    titleGroup.createSpan({ cls: "lvi-badge lvi-badge-standalone", text: "v1.3.0" });
+    titleGroup.createSpan({ cls: "lvi-badge lvi-badge-standalone", text: "v1.3.1" });
 
     if (this.options.enableLatexSuiteIntegration) {
       const badge = titleGroup.createSpan({
@@ -133,13 +134,26 @@ export class LatexInputModal extends Modal {
       hintRow.setText("在任意虚线方框内直接键入以下快捷词即可自动展开（^ 上标、_ 下标，点击卡片也可直接插入）：");
       const chipsWrap = shortcutSheetEl.createDiv({ cls: "lvi-shortcut-chips" });
       for (const sc of BUILTIN_SHORTCUTS) {
+        const isSlanted = this.options.inequalityStyle === "slanted";
+        const displayLabel =
+          isSlanted && sc.trigger === "<="
+            ? "⩽"
+            : isSlanted && sc.trigger === ">="
+              ? "⩾"
+              : sc.label;
         const chip = chipsWrap.createEl("button", { cls: "lvi-shortcut-chip" });
         chip.type = "button";
         chip.createSpan({ cls: "lvi-shortcut-trigger", text: sc.trigger });
-        chip.createSpan({ cls: "lvi-shortcut-desc", text: sc.label });
+        chip.createSpan({ cls: "lvi-shortcut-desc", text: displayLabel });
         chip.addEventListener("pointerdown", (e) => e.preventDefault());
         chip.addEventListener("click", () => {
-          this.visualEditor.insertNode(sc.create());
+          if (isSlanted && sc.trigger === "<=") {
+            this.visualEditor.insertNode({ type: "text", id: `t_${Date.now()}`, latex: "\\leqslant", display: "⩽" });
+          } else if (isSlanted && sc.trigger === ">=") {
+            this.visualEditor.insertNode({ type: "text", id: `t_${Date.now()}`, latex: "\\geqslant", display: "⩾" });
+          } else {
+            this.visualEditor.insertNode(sc.create());
+          }
         });
       }
     }
@@ -176,6 +190,7 @@ export class LatexInputModal extends Modal {
     this.visualEditor = new VisualFormulaEditor(canvasHost, {
       initialLatex: this.options.initialLatex,
       enableBuiltinShortcuts: this.options.enableBuiltinShortcuts,
+      inequalityStyle: this.options.inequalityStyle,
       enableLatexSuiteSnippets: this.options.enableLatexSuiteIntegration,
       latexSuiteAdapter: this.options.latexSuiteAdapter,
       onChange: (latex) => {

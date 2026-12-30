@@ -14,6 +14,8 @@ export interface LatexInputerSettings {
   defaultWrapMode: "inline" | "block";
   /** Enable built-in LaTeX Suite-style shorthand shortcuts (//, sq, ^, _, @a, @int, etc.) */
   enableBuiltinShortcuts: boolean;
+  /** Output style for <= and >= shortcuts: standard (\le/\ge) or slanted (\leqslant/\geqslant) */
+  inequalityStyle: "standard" | "slanted";
   /** Enable LaTeX Suite snippet expansion & palette sync */
   enableLatexSuiteIntegration: boolean;
   /** Automatically avoid duplicating $ / $$ when cursor is already in math mode */
@@ -29,6 +31,7 @@ export const DEFAULT_SETTINGS: LatexInputerSettings = {
   autoOpenOnSpace: true,
   defaultWrapMode: "inline",
   enableBuiltinShortcuts: true,
+  inequalityStyle: "standard",
   enableLatexSuiteIntegration: false,
   respectExistingMathMode: true,
   showRibbonIcon: true,
@@ -163,6 +166,20 @@ export class LatexInputerSettingTab extends PluginSettingTab {
           .setValue(this.plugin.settings.enableBuiltinShortcuts)
           .onChange(async (value) => {
             this.plugin.settings.enableBuiltinShortcuts = value;
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("<= / >= 快捷输入样式")
+      .setDesc("选择键入 <= 和 >= 时输出的符号风格：标准横线（≤ / ≥）或国内教材斜线（⩽ / ⩾）。")
+      .addDropdown((dd) =>
+        dd
+          .addOption("standard", "横线标准样式 (\\le / \\ge  ≤ ≥)")
+          .addOption("slanted", "斜线教材样式 (\\leqslant / \\geqslant  ⩽ ⩾)")
+          .setValue(this.plugin.settings.inequalityStyle)
+          .onChange(async (value) => {
+            this.plugin.settings.inequalityStyle = value as "standard" | "slanted";
             await this.plugin.saveSettings();
           })
       );
