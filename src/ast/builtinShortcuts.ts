@@ -235,6 +235,36 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
     create: () => createTextNode("\\mathrm{d}", "d"),
   },
   {
+    trigger: "\\dv",
+    label: "导数 dy/dx",
+    category: "微积分",
+    create: () => ({
+      type: "derivative",
+      id: nextId("der"),
+      partial: false,
+      variable: createSlot("x"),
+      expression: createSlot("y"),
+    }),
+  },
+  {
+    trigger: "\\pv",
+    label: "偏导数 ∂f/∂x",
+    category: "微积分",
+    create: () => ({
+      type: "derivative",
+      id: nextId("pder"),
+      partial: true,
+      variable: createSlot("x"),
+      expression: createSlot("f"),
+    }),
+  },
+  {
+    trigger: "\\pa",
+    label: "偏微符 ∂",
+    category: "微积分",
+    create: () => createTextNode("\\partial", "∂"),
+  },
+  {
     trigger: "\\int",
     label: "积分 ∫（上下界留空自动省略）",
     category: "微积分",

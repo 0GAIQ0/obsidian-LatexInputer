@@ -272,7 +272,7 @@ export function getNodeSlots(node: FormulaNode): SlotNode[] {
     case "limit":
       return [node.variable, node.target, node.body];
     case "derivative":
-      return [node.variable, node.expression];
+      return [node.expression, node.variable];
     case "bracket":
       return [node.content];
     case "accent":
@@ -460,11 +460,12 @@ export function serializeNode(node: FormulaNode): string {
     }
 
     case "derivative": {
-      const sym = node.partial ? "\\partial" : "d";
+      const sym = node.partial ? "\\partial" : "\\mathrm{d}";
       const v = serializeSlot(node.variable).trim();
       const expr = serializeSlot(node.expression).trim();
-      const frac = `\\frac{${sym}}{${sym} ${v}}`;
-      return expr ? `${frac} ${expr}` : frac;
+      const num = expr ? `${sym}${node.partial ? " " : ""}${expr}` : sym;
+      const den = v ? `${sym}${node.partial ? " " : ""}${v}` : sym;
+      return `\\frac{${num}}{${den}}`;
     }
 
     case "bracket": {

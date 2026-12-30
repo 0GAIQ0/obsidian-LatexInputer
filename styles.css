@@ -478,6 +478,11 @@
   gap: 2px;
 }
 
+.lvi-deriv-upright {
+  font-style: normal;
+  font-family: var(--font-interface);
+}
+
 /* Brackets & Functions */
 .lvi-bracket-glyph {
   font-size: 1.45em;

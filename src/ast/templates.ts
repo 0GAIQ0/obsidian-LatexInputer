@@ -288,21 +288,21 @@ export const PALETTE_CATEGORIES: PaletteCategory[] = [
       {
         id: "deriv",
         label: "导数",
-        preview: "d/dx",
-        tooltip: "导数 (\\frac{d}{dx} f)",
+        preview: "dy/dx",
+        tooltip: "正体导数 (\\frac{\\mathrm{d}y}{\\mathrm{d}x}，分子留空即为 \\frac{\\mathrm{d}}{\\mathrm{d}x})",
         create: () => ({
           type: "derivative",
           id: nextId("der"),
           partial: false,
           variable: createSlot("x"),
-          expression: createSlot("f(x)"),
+          expression: createSlot("y"),
         }),
       },
       {
         id: "pderiv",
         label: "偏导数",
-        preview: "∂/∂x",
-        tooltip: "偏导数 (\\frac{\\partial}{\\partial x} f)",
+        preview: "∂f/∂x",
+        tooltip: "偏导数 (\\frac{\\partial f}{\\partial x}，分子留空即为 \\frac{\\partial}{\\partial x})",
         create: () => ({
           type: "derivative",
           id: nextId("pder"),

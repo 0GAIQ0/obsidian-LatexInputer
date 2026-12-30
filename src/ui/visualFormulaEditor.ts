@@ -879,8 +879,12 @@ export class VisualFormulaEditor {
         stack.className = "lvi-frac-stack";
 
         const top = document.createElement("span");
-        top.className = "lvi-frac-num";
-        top.textContent = node.partial ? "∂" : "d";
+        top.className = "lvi-frac-num lvi-deriv-den";
+        const dTop = document.createElement("span");
+        dTop.className = node.partial ? "" : "lvi-deriv-upright";
+        dTop.textContent = node.partial ? "∂" : "d";
+        top.appendChild(dTop);
+        top.appendChild(this.renderSlot(node.expression));
         stack.appendChild(top);
 
         const bar = document.createElement("span");
@@ -890,13 +894,13 @@ export class VisualFormulaEditor {
         const bot = document.createElement("span");
         bot.className = "lvi-frac-den lvi-deriv-den";
         const dSym = document.createElement("span");
+        dSym.className = node.partial ? "" : "lvi-deriv-upright";
         dSym.textContent = node.partial ? "∂" : "d";
         bot.appendChild(dSym);
         bot.appendChild(this.renderSlot(node.variable));
         stack.appendChild(bot);
 
         wrap.appendChild(stack);
-        wrap.appendChild(this.renderSlot(node.expression));
         return wrap;
       }
 
