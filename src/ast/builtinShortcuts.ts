@@ -219,8 +219,14 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
 
   // Calculus (using standard \command syntax — zero conflict with @greek)
   {
+    trigger: "\\dd",
+    label: "微分算子 \\mathrm{d}",
+    category: "微积分",
+    create: () => createTextNode("\\mathrm{d}", "d"),
+  },
+  {
     trigger: "\\int",
-    label: "定积分 ∫ₐᵇ",
+    label: "积分 ∫（上下界留空自动省略）",
     category: "微积分",
     create: () => ({
       type: "integral",
@@ -229,8 +235,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
       hasLimits: true,
       lower: createSlot("a"),
       upper: createSlot("b"),
-      integrand: createSlot("f(x)"),
-      differential: createSlot("x"),
+      integrand: createSlot("被积式"),
     }),
   },
   {
@@ -244,8 +249,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
       hasLimits: true,
       lower: createSlot("C"),
       upper: createSlot(""),
-      integrand: createSlot("f"),
-      differential: createSlot("s"),
+      integrand: createSlot("被积式"),
     }),
   },
   {
@@ -259,8 +263,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
       hasLimits: true,
       lower: createSlot("D"),
       upper: createSlot(""),
-      integrand: createSlot("f(x,y)"),
-      differential: createSlot("A"),
+      integrand: createSlot("被积式"),
     }),
   },
   {
@@ -274,8 +277,7 @@ export const BUILTIN_SHORTCUTS: BuiltinShortcut[] = [
       hasLimits: true,
       lower: createSlot("Ω"),
       upper: createSlot(""),
-      integrand: createSlot("f"),
-      differential: createSlot("V"),
+      integrand: createSlot("被积式"),
     }),
   },
   {

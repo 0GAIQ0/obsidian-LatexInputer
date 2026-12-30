@@ -243,8 +243,7 @@ export class LatexSuiteAdapter {
           hasLimits,
           lower: hasLimits ? createSlot("a") : undefined,
           upper: hasLimits ? createSlot("b") : undefined,
-          integrand: createSlot("f(x)"),
-          differential: createSlot("x"),
+          integrand: createSlot("被积式"),
         },
       ];
     }
